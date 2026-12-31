@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mini golf scorekeeper</title>
+<meta name="theme-color" content="#0b3b22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mini golf">
+<meta name="claude:search" content="A phone-friendly mini golf scorecard for any number of players. Add players, pick 9, 18 or a custom number of holes, set par, then tap minus and plus on each player's card hole by hole. A scorecard grid ranks everyone with totals and score against par. Scores can be said out loud or typed as names and numbers. Gold, silver and bronze medals mark the leaders, and a that's-all-for-today finale shows a trophy, podium, confetti and a picture of the day's results. Results can be copied to share by text, and rounds can be saved to compare and add up two rounds. Players start in A to Z order and can be dragged into any order. Holes already played can be entered as one total per player. Also called a putt-putt score tracker or golf scorecard app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#0c1d13;--card:#f1f6f0;--line:#0c1d13;--mute:#4b5d51;--soft:#dfe9df;--turf:#1f7d3d;--deep:#0b3b22;--flag:#e3373a;--good:#1f7d3d}
+@media (prefers-color-scheme:dark){:root{--bg:#07150e;--ink:#e9f4ec;--card:#10251a;--line:#cfe5d6;--mute:#9db7a5;--soft:#1d3a2a;--good:#5fd08a}}
+@supports (color:light-dark(#000,#fff)){:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07150e);--ink:light-dark(#0c1d13,#e9f4ec);--card:light-dark(#f1f6f0,#10251a);--line:light-dark(#0c1d13,#cfe5d6);--mute:light-dark(#4b5d51,#9db7a5);--soft:light-dark(#dfe9df,#1d3a2a);--turf:#1f7d3d;--deep:#0b3b22;--flag:#e3373a;--good:light-dark(#1f7d3d,#5fd08a)}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{touch-action:manipulation;cursor:pointer}
+:focus-visible{outline:3px solid var(--flag);outline-offset:2px}
+header{background:var(--deep);color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));position:relative;overflow:hidden}
+.hd{max-width:640px;margin:0 auto;display:flex;align-items:flex-end;gap:12px;min-height:118px;position:relative;z-index:1}
+.hd .t{flex:1;padding-bottom:16px}
+.hd small{display:block;font-weight:500;opacity:.8;font-size:15px}
+h1{font:800 clamp(32px,9vw,44px)/1.05 Rubik,system-ui,sans-serif;margin:2px 0 0}
+header svg{position:absolute;right:-10px;bottom:0;width:min(58vw,300px);height:auto;z-index:0}
+.par{display:flex;align-items:center;gap:6px;margin-top:8px}
+.par button{width:44px;height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.7);background:rgba(0,0,0,.25);color:#fff;font-size:24px;font-weight:700}
+.par b{font-size:20px;min-width:72px;text-align:center}
+.strip{display:flex;gap:6px;overflow-x:auto;padding:12px 16px;max-width:672px;margin:0 auto;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.strip button{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--soft);background:var(--bg);font-weight:700}
+.strip .wide{width:auto;border-radius:22px;padding:0 14px}
+.strip .done{background:var(--soft);border-color:var(--soft)}
+.strip .on{background:var(--turf);border-color:var(--turf);color:#fff}
+main{max-width:640px;margin:0 auto;padding:4px 16px 120px}
+.pc{background:var(--card);border:3px solid transparent;border-radius:22px;padding:14px 14px 12px;margin:12px 0}
+.pc.need{border-color:var(--flag)}
+.top{display:flex;gap:10px;justify-content:space-between;align-items:flex-start}
+.top h2{font:800 26px/1.1 Rubik,sans-serif;margin:4px 0 0;overflow-wrap:anywhere}
+.tot{text-align:right;flex:none}
+.tot small{display:block;color:var(--mute);font-size:14px;font-weight:500}
+.tot b{display:block;font-size:30px;line-height:1.1}
+.flag{color:var(--flag);font-weight:700;margin:6px 0 8px}
+.ctl{display:grid;grid-template-columns:74px minmax(0,1fr) 74px;gap:10px;margin-top:10px}
+.ctl button{height:76px;border:2.5px solid var(--line);border-radius:18px;background:var(--bg);font-weight:800;font-size:36px;line-height:1}
+.ctl button:disabled{opacity:.3;cursor:default}
+.ctl .val{font-size:46px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.val em{font-style:normal;font-size:14px;font-weight:500;color:var(--mute);margin-top:4px}
+.rel{text-align:center;font-weight:700;margin:6px 0 0}
+.rel.ace{color:var(--good)}
+nav.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--soft);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:5}
+nav.bar div{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.btn{min-height:52px;border-radius:16px;border:2.5px solid var(--line);background:var(--bg);font-weight:700;font-size:17px;padding:0 10px}
+.btn.pri{background:var(--turf);border-color:var(--turf);color:#fff}
+.btn.danger{background:var(--flag);border-color:var(--flag);color:#fff}
+.btn:disabled{opacity:.35;cursor:default}
+.box{background:var(--card);border-radius:22px;padding:16px;margin:12px 0}
+.box h2{font:800 22px/1.1 Rubik,sans-serif;margin:0 0 10px}
+.box p{margin:0 0 10px;color:var(--mute)}
+.pl{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
+.pl li{display:grid;grid-template-columns:40px minmax(0,1fr) 52px;gap:8px;align-items:center}
+.grip{flex:none;width:40px;height:44px;border:0;background:none;padding:0;touch-action:none;cursor:grab;display:grid;place-items:center;color:var(--mute)}
+.grip i{display:block;width:18px;height:14px;background:linear-gradient(currentColor 0 0) 0 0/100% 2.5px no-repeat,linear-gradient(currentColor 0 0) 0 50%/100% 2.5px no-repeat,linear-gradient(currentColor 0 0) 0 100%/100% 2.5px no-repeat;border-radius:2px}
+.top .grip{margin:-6px 0 0 -8px}
+.top h2{flex:1}
+.drag{opacity:.85;box-shadow:0 8px 24px rgba(0,0,0,.25);position:relative;z-index:3}
+input[type=text],input[type=number]{font-size:17px;height:52px;border-radius:14px;border:2px solid var(--soft);background:var(--bg);padding:0 12px;width:100%}
+.x{border-radius:14px;border:2px solid var(--soft);background:var(--bg);font-size:20px;color:var(--flag);font-weight:700}
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.seg button{min-height:52px;border-radius:14px;border:2.5px solid var(--soft);background:var(--bg);font-weight:700;font-size:17px}
+.seg .on{border-color:var(--turf);background:var(--turf);color:#fff}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.row label{font-weight:500}
+.row input{width:96px}
+.step{display:flex;align-items:center;gap:8px}
+.step button{width:48px;height:48px;border-radius:14px;border:2.5px solid var(--line);background:var(--bg);font-size:24px;font-weight:700}
+.step b{min-width:32px;text-align:center;font-size:22px}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.pars{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:6px}
+.pars label{font-size:13px;color:var(--mute);display:grid;gap:2px}
+.pars input{height:46px;text-align:center;padding:0 4px}
+.go{width:100%;margin-top:6px}
+.links{display:grid;gap:8px;margin-top:10px}
+.lead{background:var(--card);border-radius:22px;padding:16px;margin:12px 0;display:flex;gap:14px;align-items:center}
+.lead b{font-size:22px}
+.lead span{color:var(--mute)}
+.scroll{overflow-x:auto;border-radius:18px;border:2px solid var(--soft)}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{padding:10px 8px;text-align:center;border-bottom:1px solid var(--soft);white-space:nowrap}
+thead th{background:var(--card);font-weight:700}
+th small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+th button{border:0;background:none;font-weight:700;padding:4px 6px;min-width:36px;min-height:36px;border-radius:10px}
+th button.on{background:var(--turf);color:#fff}
+.name{position:sticky;left:0;background:var(--bg);text-align:left;font-weight:700;max-width:40vw;overflow:hidden;text-overflow:ellipsis;z-index:1}
+thead .name{background:var(--card)}
+td.t{font-weight:800}
+td.u{color:var(--good);font-weight:700}
+td.ace{color:var(--good);font-weight:800;text-decoration:underline}
+.note{font-size:14px;color:var(--mute);margin:10px 2px}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:9;padding:16px}
+#dlg[hidden]{display:none}
+.sheet{background:var(--bg);border-radius:22px;padding:20px;max-width:480px;width:100%;margin-bottom:env(safe-area-inset-bottom,0px)}
+.sheet p{font-size:18px;margin:0 0 16px;font-weight:500}
+.sheet div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cmp{padding:10px 12px;margin:8px 0;border-radius:18px}
+.cmp .top h2{font-size:21px;margin:0}
+.cmp .tot small:first-child{display:none}
+.cmp .tot b{font-size:20px;display:inline;margin-right:6px}
+.cmp .tot small{display:inline;font-size:13px}
+.cmp .flag{display:none}
+.cmp .ctl{grid-template-columns:62px minmax(0,1fr) 62px;margin-top:8px;gap:8px}
+.cmp .ctl button{height:58px;font-size:30px;border-radius:15px}
+.cmp .ctl .val{font-size:34px;flex-direction:row;gap:8px}
+.cmp .val em{margin:0}
+.cmp .rel{font-size:14px;margin-top:4px}
+.say{background:var(--card);border-radius:18px;padding:12px;margin:10px 0}
+.say label{font-weight:700;display:block;margin-bottom:6px}
+.sayrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
+.sayrow .btn{min-height:52px}
+.mic{min-height:52px;border-radius:14px;border:2.5px solid var(--flag);background:var(--bg);color:var(--flag);font-weight:700;padding:0 12px}
+.saynote{margin:6px 2px 0;font-size:14px;color:var(--mute)}
+textarea{width:100%;font:15px/1.45 Rubik,system-ui,sans-serif;border:2px solid var(--soft);border-radius:14px;padding:10px;background:var(--bg);color:var(--ink);margin-top:8px;resize:vertical}
+.rnd{display:block;width:100%;text-align:left;background:var(--bg);border:2px solid var(--soft);border-radius:14px;padding:12px;margin-top:8px;min-height:52px}
+.rnd b{display:block}.rnd span{color:var(--mute);font-size:14px}
+.saynote{white-space:pre-line}
+.row1{display:grid;grid-template-columns:30px minmax(0,1fr) 50px 56px 50px;gap:6px;align-items:center;padding:3px 6px 3px 2px;margin:5px 0;border-radius:16px;border-width:2.5px}
+.row1 .grip{width:30px;height:44px}
+.row1 h2{font:800 18px/1.15 Rubik,sans-serif;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row1 small{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row1 small b{color:var(--ink);font-size:15px}
+.row1 .ace{color:var(--good);font-weight:700}
+.row1 .b{height:44px;border:2px solid var(--line);border-radius:13px;background:var(--bg);font-weight:800;font-size:26px;line-height:1;padding:0}
+.row1 .val{font-size:28px}
+.row1 .b:disabled{opacity:.3}
+body.playing .hd{min-height:0}
+body.playing .hd .t{padding-bottom:8px}
+body.playing h1{font-size:28px}
+body.playing header{padding-top:calc(8px + env(safe-area-inset-top,0px))}
+body.playing header svg{width:min(34vw,170px)}
+body.playing .hd small{display:none}
+body.playing .hd .t{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+body.playing h1{margin:0}
+body.playing .par{margin-top:0}
+body.playing .par button{width:38px;height:38px;font-size:20px}
+body.playing .par b{font-size:17px}
+body.playing .strip{padding:6px 16px}
+body.playing .strip button{width:38px;height:38px}
+body.playing .strip .wide{width:auto}
+body.playing .say{padding:8px;margin:6px 0}
+body.playing .say label{display:none}
+body.playing .sayrow input,body.playing .sayrow .btn,body.playing .mic{height:44px;min-height:44px}
+body.playing .saynote:empty{display:none}
+body.playing .note{margin:6px 2px}
+body.playing nav.bar{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+body.playing nav.bar .btn{min-height:44px}
+body.playing main{padding-bottom:84px}
+.medal{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font:800 12px/1 Rubik,sans-serif;color:#3a2a00;margin-right:6px;vertical-align:2px;flex:none;box-shadow:inset 0 -2px 0 rgba(0,0,0,.2),0 1px 2px rgba(0,0,0,.3)}
+.m1{background:radial-gradient(circle at 35% 30%,#fff4b8,#f5c518 45%,#c99700)}
+.m2{background:radial-gradient(circle at 35% 30%,#ffffff,#c9ced6 45%,#8e959f);color:#2b2f35}
+.m3{background:radial-gradient(circle at 35% 30%,#ffd9b3,#cd7f32 45%,#8a4f1a);color:#2d1606}
+@media (prefers-reduced-motion:no-preference){.medal.pop{animation:pop .7s ease-out}@keyframes pop{0%{transform:scale(0) rotate(-180deg)}70%{transform:scale(1.35) rotate(10deg)}100%{transform:scale(1) rotate(0)}}}
+.btn.day{background:linear-gradient(135deg,#f5c518,#ffe680 50%,#c99700);border-color:#b8860b;color:#2b2210;font-size:19px;margin:8px 0 4px;min-height:56px}
+.final{text-align:center;padding:8px 0 4px}
+.tbtn{border:0;background:none;padding:0}
+.trophy{width:150px;height:150px}
+.final h2{font:800 clamp(26px,7vw,36px)/1.1 Rubik,sans-serif;margin:4px 0 14px}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;margin-bottom:14px}
+.pod{display:flex;flex-direction:column;align-items:center;gap:2px}
+.pod b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.pod span:not(.medal){color:var(--mute);font-weight:700}
+.pod .medal{width:34px;height:34px;font-size:16px;margin:0 0 4px}
+.pod .step{width:100%;border-radius:12px 12px 0 0;background:var(--turf);margin-top:4px}
+.p1 .step{height:90px;background:linear-gradient(#f5c518,#c99700)}.p2 .step{height:64px;background:linear-gradient(#e3e6ea,#8e959f)}.p3 .step{height:44px;background:linear-gradient(#e0a060,#8a4f1a)}
+#dayimg{width:100%;border-radius:14px;display:block;margin-bottom:8px;-webkit-touch-callout:default}
+#dayimg:not([src]){display:none}
+#conf{position:fixed;inset:0;pointer-events:none;z-index:20}
+@media (prefers-reduced-motion:no-preference){.ctl button:active,.btn:active{transform:scale(.96)}}
+.live{display:flex;align-items:center;gap:8px;max-width:640px;margin:8px auto 0;padding:0 16px;font-size:14px;font-weight:500;color:var(--mute)}
+.live .dot{width:10px;height:10px;border-radius:50%;background:var(--flag);flex:none}
+@media (prefers-reduced-motion:no-preference){.live .dot{animation:blink 1.6s ease-in-out infinite}@keyframes blink{50%{opacity:.25}}}
+.live button{margin-left:auto;border:2px solid var(--soft);background:var(--bg);border-radius:14px;min-height:36px;padding:0 12px;font-weight:700;font-size:14px}
+.linkbox{font-size:15px;word-break:break-all;background:var(--bg);border:2px solid var(--soft);border-radius:14px;padding:10px 12px;margin:0 0 10px;color:var(--ink)!important}
+body.watch [data-a=dec],body.watch [data-a=inc],body.watch .grip,body.watch .par button{visibility:hidden}
+body.watch .val{pointer-events:none}
+body.watch .val em{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd"><div class="t" id="ht"><small>Mini golf</small><h1>Scorekeeper</h1></div></div>
+  <svg viewBox="0 0 300 120" aria-hidden="true">
+    <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f9a50"/><stop offset="1" stop-color="#1c7537"/></linearGradient></defs>
+    <path d="M10 120 C40 70 120 58 190 62 C250 66 290 84 300 96 L300 120 Z" fill="#14592f"/>
+    <path d="M30 120 C60 82 130 72 196 76 C246 80 284 94 300 104 L300 120 Z" fill="url(#g1)"/>
+    <ellipse cx="200" cy="94" rx="15" ry="5" fill="#062114"/>
+    <ellipse cx="200" cy="96" rx="11" ry="3" fill="#0b2e1b"/>
+    <rect x="199" y="20" width="3" height="76" rx="1.5" fill="#f2f2ee"/>
+    <path d="M202 21 L244 31 L202 43 Z" fill="#e3373a"/>
+    <path d="M202 34 L230 34 L202 43 Z" fill="#b8262a"/>
+    <ellipse cx="116" cy="105" rx="11" ry="3" fill="#0f4a27" opacity=".6"/>
+    <circle cx="112" cy="97" r="8" fill="#ffffff"/>
+    <path d="M106 93 a8 8 0 0 1 9 -3" stroke="#d9e2dc" stroke-width="2" fill="none"/>
+    <circle cx="110" cy="99" r="1" fill="#c9d3cc"/><circle cx="114" cy="101" r="1" fill="#c9d3cc"/><circle cx="116" cy="96" r="1" fill="#c9d3cc"/>
+  </svg>
+</header>
+<div id="stripwrap"></div>
+<div id="livewrap"></div>
+<main id="app"><p>Loading…</p></main>
+<nav class="bar" id="bar" hidden></nav>
+<div id="dlg" hidden role="dialog" aria-modal="true"><div class="sheet"><p id="dq"></p><div><button class="btn" id="dno">Cancel</button><button class="btn danger" id="dyes">OK</button></div></div></div>
+<script>
+{
+const K='mgsk.v1';
+// Live sharing: paste the firebaseConfig from the Firebase console here. Leave databaseURL empty to turn live sharing off.
+const FB={apiKey:'AIzaSyC7SQT-iCWgiTR4-0JO1pvbUFICDBZyU4o',authDomain:'tee-tamer.firebaseapp.com',databaseURL:'https://tee-tamer-default-rtdb.firebaseio.com',projectId:'tee-tamer',storageBucket:'tee-tamer.firebasestorage.app',messagingSenderId:'348657905217',appId:'1:348657905217:web:33eed75ef0a6e6ec7260c0'};
+const FBV='10.12.2';
+const WATCH=(()=>{const w=new URLSearchParams(location.search).get('watch');return w&&/^[a-z0-9]{8,24}$/.test(w)?w:null})();
+const LIVE_OK=!!FB.databaseURL;
+if(WATCH)document.body.classList.add('watch');
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const fresh=()=>({players:[],holes:18,defPar:2,pars:[],scores:{},cur:0,view:'setup',started:false});
+let S=null;
+
+function fix(){
+  S.holes=Math.max(1,Math.min(36,parseInt(S.holes)||18));
+  S.defPar=Math.max(1,Math.min(9,parseInt(S.defPar)||2));
+  if(!Array.isArray(S.pars))S.pars=[];
+  while(S.pars.length<S.holes)S.pars.push(S.defPar);
+  if(!S.scores||typeof S.scores!=='object')S.scores={};
+  for(const p of S.players){const a=S.scores[p.id]=Array.isArray(S.scores[p.id])?S.scores[p.id]:[];while(a.length<S.holes)a.push(null);}
+  if(S.lump&&S.lump.n>0&&S.lump.t&&typeof S.lump.t==='object'){S.lump.n=Math.min(S.lump.n|0,S.holes);if(S.lump.n<1)S.lump=null}else S.lump=null;
+  S.cur=Math.max(0,Math.min(S.holes-1,S.cur|0));
+  if(!['setup','play','card','saved','final'].includes(S.view))S.view='setup';
+  if(!Array.isArray(S.saved))S.saved=[];
+}
+function save(){if(WATCH)return;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}livePush()}
+let fb=null;
+async function fbInit(withAuth){
+  if(!fb){const [a,d]=await Promise.all([import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-database.js`)]);
+    const app=a.initializeApp(FB);fb={d,app,db:d.getDatabase(app),uid:null}}
+  if(withAuth&&!fb.uid){const au=await import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-auth.js`);const auth=au.getAuth(fb.app);
+    await new Promise(r=>{const un=au.onAuthStateChanged(auth,()=>{un();r()})});
+    if(!auth.currentUser)await au.signInAnonymously(auth);fb.uid=auth.currentUser.uid}
+  return fb;
+}
+const liveURL=()=>S.live?location.origin+location.pathname+'?watch='+S.live.rid:'';
+let liveT=null,liveErr='';
+function liveSnap(){const today=new Date().toDateString();
+  return {players:S.players,holes:S.holes,defPar:S.defPar,pars:S.pars,scores:S.scores,lump:S.lump,cur:S.cur,started:S.started,at:S.at||null,scene:S.view==='final'?'final':S.view==='card'?'card':'play',fin:S.finAt||0,saved:S.saved.filter(r=>new Date(r.at).toDateString()===today)}}
+function liveMsg(t){liveErr=t;const m=$('#livemsg');if(m)m.textContent=t||'Live: anyone with your link sees each score'}
+function livePush(){
+  if(WATCH||!LIVE_OK||!S||!S.live)return;clearTimeout(liveT);const rid=S.live.rid;
+  liveT=setTimeout(async()=>{try{const f=await fbInit(true);await f.d.set(f.d.ref(f.db,'rounds/'+rid),{owner:f.uid,t:Date.now(),s:JSON.stringify(liveSnap())});if(liveErr)liveMsg('')}
+    catch(e){liveMsg('The live link didn\u2019t update. It tries again with the next score.')}},250);
+}
+function liveBoxHTML(){
+  if(WATCH||!LIVE_OK)return '';
+  if(!S.live)return `<section class="box"><h2>Let others watch live</h2><p>Anyone with the link can follow the scores on their phone as you enter them. No app or account needed.</p><button class="btn pri go" data-a="livego">Start live sharing</button></section>`;
+  return `<section class="box"><h2>Watching live</h2><p>Send this link to anyone who wants to follow along.</p><p class="linkbox">${esc(liveURL())}</p>
+  <div class="links">${navigator.share?'<button class="btn pri" data-a="liveshare">Share the link</button>':''}<button class="btn ${navigator.share?'':'pri'}" data-a="livecopy">Copy the link</button><button class="btn" data-a="livestop">Stop live sharing</button></div><p class="saynote" id="livenote"></p></section>`;
+}
+let wv='play',follow=true,lastFin=-1,wT=0,wLoaded=false,wMsg='',wLast=null;
+function watchApply(val){
+  if(!val||!val.s){wLoaded=false;wMsg=wLast?'The scorer stopped sharing this round.':'This live round isn\u2019t on right now. Ask the scorer for a fresh link.';render();return}
+  let d;try{d=JSON.parse(val.s)}catch(e){return}
+  const keep=S&&wLoaded&&!follow?S.cur:null;wLast=d;wT=val.t||Date.now();
+  S=JSON.parse(val.s);S.view=wv;if(keep!=null)S.cur=keep;
+  const fin=d.fin||0,newFin=lastFin>=0&&fin>lastFin;
+  if(d.scene==='final'&&(newFin||(lastFin<0&&!wLoaded))){wv='final';S.view='final'}
+  lastFin=fin;wLoaded=true;render();if(S.view==='final'&&newFin)confetti();
+}
+async function watchConnect(){
+  if(!LIVE_OK){wMsg='Live watching isn\u2019t set up on this page yet.';render();return}
+  try{const f=await fbInit(false);f.d.onValue(f.d.ref(f.db,'rounds/'+WATCH),snap=>watchApply(snap.val()),()=>{wLoaded=false;wMsg='Couldn\u2019t reach the live round. Check your connection and reload.';render()})}
+  catch(e){wMsg='Couldn\u2019t reach the live round. Check your connection and reload.';render()}
+}
+function ago(t){const s=Math.round((Date.now()-t)/1000);return s<20?'just now':s<90?'a minute ago':s<3600?Math.round(s/60)+' minutes ago':'over an hour ago'}
+function liveBar(){
+  const w=$('#livewrap');
+  if(WATCH&&wLoaded){w.innerHTML=`<div class="live"><span class="dot"></span><span id="liveago">Watching live \u00b7 updated ${ago(wT)}</span>${!follow&&S.view==='play'?'<button data-a="follow">Follow live</button>':''}</div>`;return}
+  if(!WATCH&&S.live&&(S.view==='play'||S.view==='card')){w.innerHTML=`<div class="live"><span class="dot"></span><span id="livemsg"></span></div>`;liveMsg(liveErr);return}
+  w.innerHTML='';
+}
+if(WATCH)setInterval(()=>{const a=$('#liveago');if(a&&wLoaded)a.textContent='Watching live \u00b7 updated '+ago(wT)},15000);
+const LN=()=>S.lump?S.lump.n:0;
+const parSum=(a,b)=>S.pars.slice(a,b).reduce((x,y)=>x+y,0);
+const inLump=()=>S.cur<LN();
+const curPar=()=>inLump()?parSum(0,LN()):S.pars[S.cur];
+const getV=id=>inLump()?(S.lump.t[id]??null):S.scores[id][S.cur];
+function stats(p){
+  const a=S.scores[p.id]||[],L=LN();let n=0,t=0,r=0;
+  if(L){const v=S.lump.t[p.id];if(v!=null){n+=L;t+=v;r+=v-parSum(0,L)}}
+  for(let i=L;i<S.holes;i++){const v=a[i];if(v!=null){n++;t+=v;r+=v-S.pars[i]}}
+  return {n,t,r};
+}
+let dict=null,lastSay='';
+const sayBox=()=>`<form class="say" id="sayf"><label for="say">Say the scores for ${inLump()?'holes 1\u2013'+LN():'hole '+(S.cur+1)}</label>
+<div class="sayrow"><input type="text" id="say" autocomplete="off" autocorrect="off" enterkeyhint="done" placeholder="Tap, then keyboard mic: Sam 3, Alex 2\u2026">${dict?'<button type="button" class="mic" id="mic" aria-label="Speak scores">Speak</button>':''}<button class="btn pri" type="submit">Enter</button></div>
+<p class="saynote" id="saynote">${lastSay?esc(lastSay):''}</p></form>`;
+const WORDS={one:1,won:1,two:2,to:2,too:2,three:3,tree:3,four:4,for:4,five:5,six:6,seven:7,eight:8,ate:8,nine:9,ten:10,eleven:11,twelve:12};
+const ALIAS={};
+const ALL=['everyone','everybody','rest','others','all','else'];
+function lev(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>1)return 9;let p=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function findP(tok){
+  const L=S.players.map(p=>({p,n:p.name.trim().toLowerCase(),f:p.name.trim().toLowerCase().split(/\s+/)[0]}));
+  const t=ALIAS[tok]||tok;
+  let m=L.filter(x=>x.n===t||x.f===t);if(m.length===1)return m[0].p;
+  if(t.length>=4){m=L.filter(x=>lev(x.f,t)<=1);if(m.length===1)return m[0].p}
+  if(t.length>=3){m=L.filter(x=>x.f.startsWith(t.slice(0,3)));if(m.length===1)return m[0].p}
+  return null;
+}
+function parseSay(text){
+  const par=curPar();
+  let s=' '+text.toLowerCase().replace(/hole[ -]in[ -]one|\bace\b/g,' 1 ')+' ';
+  const toks=s.split(/[^a-z0-9]+/).filter(Boolean);
+  const out=new Map(),miss=[];let pend=[],all=false;
+  for(const tk of toks){
+    let num=/^\d+$/.test(tk)?+tk:WORDS[tk]??(tk==='par'?par:tk==='birdie'?par-1:tk==='bogey'?par+1:null);
+    if(num!=null&&!/^\d+$/.test(tk)&&!pend.length&&!all&&(tk==='to'||tk==='too'||tk==='for'))num=null;
+    if(num!=null){
+      if(num<1||num>(inLump()?20*LN():20))continue;
+      if(all){for(const p of S.players)if(!out.has(p.id)&&!pend.includes(p)&&getV(p.id)==null)out.set(p.id,num);all=false}
+      for(const p of pend)out.set(p.id,num);pend=[];continue;
+    }
+    if(ALL.includes(tk)){all=true;continue}
+    const p=findP(tk);if(p){pend.push(p);continue}
+    if(tk.length>2&&!['and','the','got','gets','has','had','with','score','scored','strokes','stroke','hole','is','was','shot','then','plus'].includes(tk))miss.push(tk);
+  }
+  return {out,miss};
+}
+function applySay(text){
+  if(!text.trim())return;
+  const {out,miss}=parseSay(text);
+  for(const [id,v] of out){if(inLump())S.lump.t[id]=v;else S.scores[id][S.cur]=v}
+  const set=S.players.filter(p=>out.has(p.id)).map(p=>p.name+' '+out.get(p.id));
+  const left=S.players.filter(p=>getV(p.id)==null).map(p=>p.name);
+  lastSay=(set.length?'Set '+set.join(', ')+'.':'I didn\u2019t catch any names with scores.')+(miss.length?' Didn\u2019t understand: '+miss.slice(0,4).join(', ')+'.':'')+(left.length?' Still needs a score: '+left.join(', ')+'.':' Everyone has a score.');
+  render();
+}
+const relS=r=>r===0?'E':r>0?'+'+r:'\u2212'+(-r);
+function holeLabel(v,par){
+  if(v===1&&!inLump())return 'Hole in one!';
+  const d=v-par;
+  return d===0?'Even par':d>0?d+' over par':(-d)+' under par';
+}
+const holeDone=i=>S.players.length>0&&S.players.every(p=>i<LN()?S.lump.t[p.id]!=null:S.scores[p.id][i]!=null);
+
+function header(){
+  const ht=$('#ht');
+  if(S.view==='play'&&inLump()){
+    ht.innerHTML=`<small>Mini golf \u00b7 entered as one total</small><h1>Holes 1\u2013${LN()}</h1><div class="par"><b style="text-align:left">Par ${curPar()}</b></div>`;
+  }else if(S.view==='play'){
+    const par=S.pars[S.cur];
+    ht.innerHTML=`<small>Mini golf \u00b7 ${S.holes}-hole round</small><h1>Hole ${S.cur+1} of ${S.holes}</h1>
+    <div class="par"><button data-a="parm" aria-label="Lower par for this hole">\u2212</button><b>Par ${par}</b><button data-a="parp" aria-label="Raise par for this hole">+</button></div>`;
+  }else if(S.view==='card'){
+    ht.innerHTML=`<small>Mini golf \u00b7 ${S.holes}-hole round</small><h1>Scorecard</h1>`;
+  }else if(S.view==='final'){
+    ht.innerHTML=`<small>Mini golf</small><h1>That\u2019s all for today</h1>`;
+  }else if(S.view==='saved'){
+    ht.innerHTML=`<small>Mini golf</small><h1>${S.viewRound?'Saved round':'Saved rounds'}</h1>`;
+  }else{
+    ht.innerHTML=`<small>Mini golf</small><h1>${S.started?'Players and holes':'New round'}</h1>`;
+  }
+}
+
+function strip(){
+  const w=$('#stripwrap');
+  if(S.view!=='play'){w.innerHTML='';return}
+  let h='';const L=LN();
+  if(L)h+=`<button data-a="go" data-h="0" class="wide ${inLump()?'on':''} ${holeDone(0)?'done':''}" aria-label="Holes 1 to ${L}">1\u2013${L}</button>`;
+  for(let i=L;i<S.holes;i++)h+=`<button data-a="go" data-h="${i}" class="${i===S.cur?'on':''} ${holeDone(i)?'done':''}" aria-label="Hole ${i+1}">${i+1}</button>`;
+  w.innerHTML=`<div class="strip" id="strip">${h}</div>`;
+  const s=$('#strip'),on=s.querySelector('.on');
+  if(on)s.scrollLeft=on.offsetLeft-s.clientWidth/2+on.offsetWidth/2;
+}
+
+function playHTML(){
+  if(!S.players.length&&WATCH)return `<div class="box"><h2>No players yet</h2><p>Waiting for the scorer to add players.</p></div>`;
+  if(!S.players.length)return `<div class="box"><h2>No players yet</h2><p>Add at least one player to start scoring.</p><button class="btn pri go" data-a="setup">Add players</button></div>`;
+  const par=curPar(),M=medals(inLump()?0:S.cur);
+  const html=(WATCH?'':sayBox())+(inLump()?`<p class="note">Each card is that player's total for holes 1\u2013${LN()}. ${WATCH?'':' Use \u2212 and + to fix it.'}</p>`:'')+S.players.map(p=>{
+    const v=getV(p.id),st=stats(p),need=v==null,nm=esc(p.name);
+    if(S.players.length>4)return `<section class="pc row1 ${need?'need':''}" data-pid="${p.id}">
+      <button class="grip" data-g="${p.id}" aria-label="Drag to move ${nm}"><i></i></button>
+      <div class="who"><h2>${medalHTML(p.id,M)}${nm}</h2><small>${st.n?`<b>${st.t}</b> \u00b7 ${relS(st.r)} \u00b7 ${st.n} hole${st.n===1?'':'s'}`:'No holes yet'}${need?'':` \u00b7 <span class="${v===1&&!inLump()?'ace':''}">${v===1&&!inLump()?'Ace!':'this hole '+relS(v-par)}</span>`}</small></div>
+      <button class="b" data-a="dec" data-p="${p.id}" ${need?'disabled':''} aria-label="One stroke less for ${nm}">\u2212</button>
+      <button class="b val" data-a="tap" data-p="${p.id}" aria-label="${need?'Set par for '+nm:nm+' has '+v}">${need?'\u2013':v}</button>
+      <button class="b" data-a="inc" data-p="${p.id}" aria-label="One stroke more for ${nm}">+</button>
+    </section>`;
+    return `<section class="pc ${need?'need':''}" data-pid="${p.id}">
+      <div class="top"><button class="grip" data-g="${p.id}" aria-label="Drag to move ${nm}"><i></i></button><h2>${medalHTML(p.id,M)}${nm}</h2><div class="tot"><small>Running total</small><b>${st.n?st.t:'\u2013'}</b><small>${st.n?`${st.n} of ${S.holes} holes \u00b7 ${relS(st.r)}`:'No holes scored yet'}</small></div></div>
+      ${need?'<p class="flag">Needs a score</p>':''}
+      <div class="ctl">
+        <button data-a="dec" data-p="${p.id}" ${need?'disabled':''} aria-label="One stroke less for ${nm}">\u2212</button>
+        <button class="val" data-a="tap" data-p="${p.id}" aria-label="${need?'Set par for '+nm:nm+' has '+v}">${need?`\u2013<em>${inLump()?'Tap to enter':'Tap for par'}</em>`:v}</button>
+        <button data-a="inc" data-p="${p.id}" aria-label="One stroke more for ${nm}">+</button>
+      </div>
+      ${need?'':`<p class="rel ${v===1&&!inLump()?'ace':''}">${holeLabel(v,par)}</p>`}
+    </section>`}).join('')+`<p class="note">${WATCH?'Scores update live as they\u2019re entered.':'Your round saves on this phone as you go.'} Medals show standings through the last hole.</p>`;
+  prevMedal=M;return html;
+}
+
+let prevMedal={};
+function medals(through){
+  const L=LN(),lim=Math.min(through,S.holes),out={};
+  const rows=S.players.map(p=>{let n=0,r=0,t=0;
+    if(L&&lim>=L){const v=S.lump.t[p.id];if(v!=null){n+=L;t+=v;r+=v-parSum(0,L)}}
+    for(let i=L;i<lim;i++){const v=S.scores[p.id][i];if(v!=null){n++;t+=v;r+=v-S.pars[i]}}
+    return {id:p.id,n,r,t}}).filter(x=>x.n).sort((a,b)=>a.r-b.r||a.t-b.t);
+  rows.forEach((x,k)=>{const rank=k&&rows[k-1].r===x.r&&rows[k-1].t===x.t?out[rows[k-1].id]:k+1;out[x.id]=rank});
+  for(const id in out)if(out[id]>3)delete out[id];
+  return out;
+}
+function medalHTML(id,m){
+  const r=m[id];if(!r)return '';
+  const pop=prevMedal[id]!==r?' pop':'';
+  return `<span class="medal m${r}${pop}" role="img" aria-label="${['','Gold','Silver','Bronze'][r]} medal">${r}</span>`;
+}
+function ranked(){
+  return S.players.map(p=>({p,...stats(p)})).sort((a,b)=>(b.n>0)-(a.n>0)||a.r-b.r||a.t-b.t||b.n-a.n);
+}
+function cardHTML(ro){
+  if(!S.players.length)return ro?'<p class="note">No players in this round.</p>':playHTML();
+  const R=ranked(),top=R[0],MC=medals(S.holes);
+  let hh='',ph='';const L=LN();
+  if(L){hh+=ro?`<th>1\u2013${L}</th>`:`<th><button data-a="go" data-h="0" class="${S.cur<L?'on':''}" aria-label="Holes 1 to ${L}">1\u2013${L}</button></th>`;ph+=`<th><small>${parSum(0,L)}</small></th>`}
+  for(let i=L;i<S.holes;i++){hh+=ro?`<th>${i+1}</th>`:`<th><button data-a="go" data-h="${i}" class="${i===S.cur?'on':''}" aria-label="Go to hole ${i+1}">${i+1}</button></th>`;ph+=`<th><small>${S.pars[i]}</small></th>`}
+  const parTot=S.pars.slice(0,S.holes).reduce((a,b)=>a+b,0);
+  const rows=R.map((x,k)=>{
+    let c='';if(L){const v=S.lump.t[x.p.id];c+=`<td>${v==null?'':v}</td>`}
+    for(let i=L;i<S.holes;i++){const v=S.scores[x.p.id][i];c+=`<td class="${v==null?'':v===1?'ace':v<S.pars[i]?'u':''}">${v==null?'':v}</td>`}
+    const mr=MC[x.p.id];
+    return `<tr><td class="name">${mr?`<span class="medal m${mr}">${mr}</span>`:(k+1)+'. '}${esc(x.p.name)}</td><td class="t">${x.n?x.t:'\u2013'}</td><td>${x.n?relS(x.r):''}</td>${c}</tr>`}).join('');
+  const lead=top&&top.n?`<div class="lead"><div><b>${esc(top.p.name)} ${ro?'won':'leads'}</b><br><span>${top.t} strokes \u00b7 ${relS(top.r)} through ${top.n} hole${top.n>1?'s':''}</span></div></div>`:'';
+  return `${ro||WATCH?'':'<button class="btn day go" data-a="final">That\u2019s all for today</button>'}${lead}<div class="scroll"><table><thead><tr><th class="name">Player</th><th>Total</th><th>\u00b1</th>${hh}</tr>
+  <tr><th class="name"><small>Par ${parTot}</small></th><th></th><th></th>${ph}</tr></thead><tbody>${rows}</tbody></table></div>
+  ${ro?'':`<p class="note">${WATCH?'Tap a hole number to see that hole.':'Tap a hole number to go back and fix a score.'} Green marks under par.</p>`}
+  <section class="box share"><h2>Share this round</h2>
+    <p>Copy the results, then paste them into a text or group chat.</p>
+    <div class="links"><button class="btn pri" data-a="copy" data-k="short">Copy results</button><button class="btn" data-a="copy" data-k="full">Copy full scorecard</button></div>
+    <p class="saynote" id="copynote"></p>
+    <textarea id="sharetxt" readonly rows="8" aria-label="Round results to copy">${esc(shareText(false))}</textarea>
+  </section>
+  ${ro?'':combinedHTML()}
+  ${ro?'':liveBoxHTML()}
+  ${ro||WATCH?'':`<section class="box"><h2>Playing another round?</h2><p>Save this round on your phone, then start a fresh one with the same players.</p>
+    <button class="btn pri go" data-a="saveround">Save round and start another</button></section>
+  <div class="links"><button class="btn" data-a="saved">Saved rounds (${S.saved.length})</button><button class="btn" data-a="setup">Players and holes</button><button class="btn" data-a="new">New round</button></div>`}`;
+}
+function withRound(r,fn){const keep=S;S=JSON.parse(JSON.stringify(r));S.view='card';S.cur=S.holes-1;S.saved=[];fix();try{return fn()}finally{S=keep}}
+const roundTot=(r)=>withRound(r,()=>ranked().filter(x=>x.n).map(x=>({name:x.p.name,t:x.t,r:x.r,n:x.n})));
+const dstr=at=>new Date(at).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+function curHasScores(){return S.players.some(p=>stats(p).n>0)}
+function combined(){
+  const today=new Date().toDateString();
+  const rounds=S.saved.filter(r=>new Date(r.at).toDateString()===today).sort((a,b)=>a.at-b.at).map(r=>({label:'Round',tots:roundTot(r)}));
+  if(curHasScores())rounds.push({label:'Now',tots:ranked().filter(x=>x.n).map(x=>({name:x.p.name,t:x.t,r:x.r,n:x.n}))});
+  if(rounds.length<2)return null;
+  const names=[];for(const rd of rounds)for(const x of rd.tots)if(!names.includes(x.name))names.push(x.name);
+  const rows=names.map(n=>{const per=rounds.map(rd=>rd.tots.find(x=>x.name===n)||null);const played=per.filter(Boolean);return {n,per,t:played.reduce((a,x)=>a+x.t,0),r:played.reduce((a,x)=>a+x.r,0),k:played.length}});
+  rows.sort((a,b)=>b.k-a.k||a.r-b.r||a.t-b.t);
+  return {rounds,rows};
+}
+function combinedHTML(){
+  const c=combined();if(!c)return '';
+  const head=c.rounds.map((rd,i)=>`<th>${rd.label==='Now'?'This round':'Round '+(i+1)}</th>`).join('');
+  const body=c.rows.map((x,i)=>`<tr><td class="name">${i+1}. ${esc(x.n)}</td>${x.per.map(v=>`<td>${v?v.t:'\u2013'}</td>`).join('')}<td class="t">${x.t}</td><td>${relS(x.r)}</td></tr>`).join('');
+  return `<section class="box"><h2>Today's combined total</h2><div class="scroll"><table><thead><tr><th class="name">Player</th>${head}<th>Total</th><th>\u00b1</th></tr></thead><tbody>${body}</tbody></table></div>
+  <div class="links"><button class="btn" data-a="copycomb">Copy combined total</button></div><p class="saynote" id="combnote"></p></section>`;
+}
+function combinedText(){
+  const c=combined();if(!c)return '';
+  let t=`Mini golf, ${new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}: ${c.rounds.length} rounds combined\n`;
+  c.rows.forEach((x,i)=>{t+=`${i+1}. ${x.n} ${x.t} (${relS(x.r)})${x.k<c.rounds.length?' ('+x.k+' of '+c.rounds.length+' rounds)':''}: ${x.per.map(v=>v?v.t:'-').join(' + ')}\n`});
+  return t.trim();
+}
+function dayData(){
+  const c=combined();if(c)return c;
+  const tots=ranked().filter(x=>x.n).map(x=>({name:x.p.name,t:x.t,r:x.r,n:x.n}));
+  return {rounds:[{label:'Now',tots}],rows:tots.map(x=>({n:x.name,per:[x],t:x.t,r:x.r,k:1}))};
+}
+function dayRanks(rows){const out=[];rows.forEach((x,i)=>{const p=rows[i-1];out[i]=i&&p.k===x.k&&p.r===x.r&&p.t===x.t?out[i-1]:i+1});return out}
+const TROPHY=`<svg class="trophy" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#b8860b"/><stop offset=".45" stop-color="#ffe680"/><stop offset="1" stop-color="#c99700"/></linearGradient></defs>
+<path d="M58 40 C20 40 20 96 70 100" fill="none" stroke="url(#tg)" stroke-width="10" stroke-linecap="round"/><path d="M142 40 C180 40 180 96 130 100" fill="none" stroke="url(#tg)" stroke-width="10" stroke-linecap="round"/>
+<path d="M50 28 H150 V60 C150 100 125 120 100 122 C75 120 50 100 50 60 Z" fill="url(#tg)"/><ellipse cx="100" cy="28" rx="50" ry="8" fill="#ffef9e"/>
+<rect x="90" y="120" width="20" height="28" fill="url(#tg)"/><rect x="66" y="146" width="68" height="14" rx="3" fill="url(#tg)"/><rect x="56" y="160" width="88" height="22" rx="4" fill="#5b3a12"/>
+<path d="M78 46 C76 70 84 92 98 104" fill="none" stroke="#fff6c8" stroke-width="6" stroke-linecap="round" opacity=".7"/></svg>`;
+let dayImg=null,dlNS=null;
+function finalHTML(){
+  const d=dayData(),rows=d.rows,rk=dayRanks(rows);
+  if(!rows.length)return `<div class="box"><h2>No scores yet</h2><p>Play a round first, then come back here.</p></div>`;
+  const champs=rows.filter((x,i)=>rk[i]===1).map(x=>x.n);
+  const champ=champs.length>1?champs.slice(0,-1).join(', ')+' and '+champs[champs.length-1]+' tie for the win':champs[0]+' wins the day';
+  const pod=[1,0,2].map(i=>rows[i]?`<div class="pod p${rk[i]}"><span class="medal m${rk[i]}">${rk[i]}</span><b>${esc(rows[i].n)}</b><span>${rows[i].t}</span><div class="step"></div></div>`:'<div class="pod"></div>').join('');
+  const head=d.rounds.map((rd,i)=>`<th>Round ${i+1}</th>`).join('');
+  const body=rows.map((x,i)=>`<tr><td class="name">${rk[i]<=3?`<span class="medal m${rk[i]}">${rk[i]}</span>`:rk[i]+'. '}${esc(x.n)}</td>${x.per.map(v=>`<td>${v?v.t:'\u2013'}</td>`).join('')}<td class="t">${x.t}</td><td>${relS(x.r)}</td></tr>`).join('');
+  return `<section class="final"><button class="tbtn" data-a="confetti" aria-label="More confetti">${TROPHY}</button><h2>${esc(champ)}!</h2><div class="podium">${pod}</div></section>
+  <div class="scroll"><table><thead><tr><th class="name">Player</th>${head}<th>Total</th><th>\u00b1</th></tr></thead><tbody>${body}</tbody></table></div>
+  <section class="box"><h2>Share the day</h2><img id="dayimg" alt="Picture of today's results with medals and totals"><p class="saynote" id="imgnote">Making the picture\u2026</p>
+  <div class="links"><button class="btn pri" data-a="shareimg" id="shareimg" hidden>Share picture</button><button class="btn pri" data-a="saveimg" id="saveimg" hidden>Save picture</button><button class="btn" data-a="copycomb2">Copy results as text</button></div><p class="saynote" id="daynote"></p></section>`;
+}
+function dayText(){
+  const d=dayData(),rows=d.rows,rk=dayRanks(rows);
+  let t=`Mini golf, ${new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}: that's all for today!\n`;
+  rows.forEach((x,i)=>{t+=`${rk[i]<=3?['','Gold','Silver','Bronze'][rk[i]]+': ':rk[i]+'. '}${x.n} ${x.t} (${relS(x.r)})${d.rounds.length>1?' = '+x.per.map(v=>v?v.t:'-').join(' + '):''}\n`});
+  return t.trim();
+}
+async function makeDayImage(){
+  const d=dayData(),rows=d.rows,rk=dayRanks(rows),nr=d.rounds.length;
+  if(!rows.length)return;
+  try{await document.fonts.load('800 60px Rubik');await document.fonts.load('500 30px Rubik')}catch(e){}
+  const W=1080,top=660,rh=84,H=top+110+rows.length*rh+90;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');if(!g)return;
+  g.fillStyle='#0b3b22';g.fillRect(0,0,W,H);
+  g.fillStyle='#1f7d3d';g.beginPath();g.moveTo(0,top-40);g.bezierCurveTo(300,top-120,780,top-120,W,top-50);g.lineTo(W,H);g.lineTo(0,H);g.fill();
+  const cols=['#f5c518','#e3373a','#ffffff','#5fd08a','#4aa8ff','#ff8fb1','#cd7f32'];
+  let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+  for(let i=0;i<140;i++){g.save();g.translate(rnd()*W,rnd()*(top-60));g.rotate(rnd()*6.28);g.fillStyle=cols[i%cols.length];g.fillRect(-9,-4,18,8);g.restore()}
+  g.textAlign='center';g.fillStyle='#fff';g.font='800 72px Rubik, sans-serif';g.fillText('That\u2019s all for today!',W/2,110);
+  g.font='500 34px Rubik, sans-serif';g.fillStyle='#cfe8d6';
+  g.fillText(`Mini golf \u00b7 ${new Date().toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})} \u00b7 ${nr} round${nr>1?'s':''}`,W/2,162);
+  const tx=W/2,ty=200;const gr=g.createLinearGradient(tx-110,0,tx+110,0);gr.addColorStop(0,'#b8860b');gr.addColorStop(.45,'#ffe680');gr.addColorStop(1,'#c99700');
+  g.strokeStyle=gr;g.lineWidth=18;g.lineCap='round';
+  g.beginPath();g.moveTo(tx-80,ty+30);g.bezierCurveTo(tx-160,ty+30,tx-160,ty+150,tx-50,ty+160);g.stroke();
+  g.beginPath();g.moveTo(tx+80,ty+30);g.bezierCurveTo(tx+160,ty+30,tx+160,ty+150,tx+50,ty+160);g.stroke();
+  g.fillStyle=gr;g.beginPath();g.moveTo(tx-100,ty+10);g.lineTo(tx+100,ty+10);g.lineTo(tx+100,ty+70);g.bezierCurveTo(tx+100,ty+160,tx+50,ty+200,tx,ty+204);g.bezierCurveTo(tx-50,ty+200,tx-100,ty+160,tx-100,ty+70);g.closePath();g.fill();
+  g.fillStyle='#ffef9e';g.beginPath();g.ellipse(tx,ty+10,100,16,0,0,6.29);g.fill();
+  g.fillStyle=gr;g.fillRect(tx-20,ty+200,40,50);g.fillRect(tx-70,ty+246,140,26);g.fillStyle='#5b3a12';g.fillRect(tx-90,ty+272,180,40);
+  const champs=rows.filter((x,i)=>rk[i]===1).map(x=>x.n);
+  let fs=60;g.fillStyle='#ffd84d';g.font=`800 ${fs}px Rubik, sans-serif`;
+  const ct=champs.length>1?champs.join(' & ')+' tie for the win!':champs[0]+' wins the day!';
+  while(g.measureText(ct).width>W-80&&fs>24){fs-=4;g.font=`800 ${fs}px Rubik, sans-serif`}
+  g.fillText(ct,W/2,ty+390);
+  const px=50,pw=W-100,py=top;g.fillStyle='#ffffff';g.beginPath();if(g.roundRect)g.roundRect(px,py,pw,H-py-50,36);else g.rect(px,py,pw,H-py-50);g.fill();
+  const rx=[];const right=px+pw-50;const cw=130;
+  const labels=[...d.rounds.map((_,i)=>'R'+(i+1)),'Total'];labels.forEach((_,i)=>rx.push(right-(labels.length-1-i)*cw));
+  g.fillStyle='#4b5d51';g.font='700 30px Rubik, sans-serif';g.textAlign='left';g.fillText('Player',px+60,py+70);
+  g.textAlign='right';labels.forEach((l,i)=>g.fillText(l,rx[i],py+70));
+  rows.forEach((x,i)=>{
+    const y=py+110+i*rh+rh/2;
+    if(i%2===0){g.fillStyle='#f1f6f0';g.fillRect(px+20,y-rh/2+4,pw-40,rh-8)}
+    const r=rk[i];
+    if(r<=3){const mc=[['#fff4b8','#f5c518','#c99700'],['#ffffff','#c9ced6','#8e959f'],['#ffd9b3','#cd7f32','#8a4f1a']][r-1];
+      const mg=g.createRadialGradient(px+70,y-8,2,px+80,y,28);mg.addColorStop(0,mc[0]);mg.addColorStop(.5,mc[1]);mg.addColorStop(1,mc[2]);
+      g.fillStyle=mg;g.beginPath();g.arc(px+80,y,24,0,6.29);g.fill();g.fillStyle='#2b2210';g.font='800 24px Rubik, sans-serif';g.textAlign='center';g.fillText(r,px+80,y+9)}
+    else{g.fillStyle='#4b5d51';g.font='700 28px Rubik, sans-serif';g.textAlign='center';g.fillText(r,px+80,y+10)}
+    g.textAlign='left';g.fillStyle='#0c1d13';g.font='700 38px Rubik, sans-serif';
+    let nm=x.n;while(g.measureText(nm).width>rx[0]-cw-(px+120)&&nm.length>3)nm=nm.slice(0,-2)+'\u2026';
+    g.fillText(nm,px+120,y+13);
+    g.textAlign='right';g.font='500 36px Rubik, sans-serif';g.fillStyle='#4b5d51';
+    x.per.forEach((v,j)=>g.fillText(v?v.t:'\u2013',rx[j],y+13));
+    g.font='800 40px Rubik, sans-serif';g.fillStyle='#0c1d13';g.fillText(x.t,rx[labels.length-1],y+14);
+  });
+  g.textAlign='center';g.fillStyle='#cfe8d6';g.font='500 26px Rubik, sans-serif';g.fillText('Lowest total wins',W/2,H-14);
+  const img=$('#dayimg');if(!img)return;
+  img.src=c.toDataURL('image/png');
+  c.toBlob(b=>{dayImg=b;if(dlNS){const s=$('#saveimg');if(s)s.hidden=false}else if(b&&navigator.canShare){try{if(navigator.canShare({files:[new File([b],'mini-golf.png',{type:'image/png'})]})){const s=$('#shareimg');if(s)s.hidden=false}}catch(e){}}});
+  $('#imgnote').textContent='Press and hold the picture to save it or share it.';
+}
+let confT=null;
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  let cv=$('#conf');if(!cv){cv=document.createElement('canvas');cv.id='conf';document.body.appendChild(cv)}
+  const W=cv.width=innerWidth,H=cv.height=innerHeight,g=cv.getContext('2d');if(!g)return;
+  const cols=['#f5c518','#e3373a','#ffffff','#5fd08a','#4aa8ff','#ff8fb1','#cd7f32'];
+  const ps=Array.from({length:180},(_,i)=>({x:Math.random()*W,y:-Math.random()*H*.6,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,r:Math.random()*6.28,vr:(Math.random()-.5)*.3,c:cols[i%cols.length],w:6+Math.random()*6}));
+  const t0=performance.now();cancelAnimationFrame(confT);
+  const step=t=>{g.clearRect(0,0,W,H);for(const p of ps){p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.c;g.fillRect(-p.w/2,-p.w/4,p.w,p.w/2);g.restore()}
+    if(t-t0<4500)confT=requestAnimationFrame(step);else{g.clearRect(0,0,W,H)}};
+  confT=requestAnimationFrame(step);
+}
+function savedHTML(){
+  if(S.viewRound){
+    const r=S.saved.find(x=>x.id===S.viewRound);
+    if(r)return `<p class="note">Saved ${esc(dstr(r.at))}</p>`+withRound(r,()=>cardHTML(true))+`<div class="links"><button class="btn" data-a="saved">All saved rounds</button><button class="btn" data-a="delround" data-p="${r.id}">Delete this round</button></div>`;
+    S.viewRound=null;
+  }
+  const list=[...S.saved].sort((a,b)=>b.at-a.at).map(r=>{const t=roundTot(r),w=t[0];return `<button class="rnd" data-a="openround" data-p="${r.id}"><b>${esc(dstr(r.at))}</b><span>${r.players.length} players \u00b7 ${r.holes} holes${w?` \u00b7 ${esc(w.name)} won with ${w.t}`:''}</span></button>`}).join('');
+  return combinedHTML()+`<section class="box"><h2>Saved rounds</h2>${list||'<p>No saved rounds yet. Use "Save round and start another" on the Scorecard.</p>'}</section><p class="note">Saved rounds stay on this phone.</p>`;
+}
+function shareText(full){
+  const R=ranked(),L=LN(),d=S.at?new Date(S.at):new Date();
+  const day=d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  const done=R.length&&R.every(x=>x.n>=S.holes);
+  const maxN=Math.max(0,...R.map(x=>x.n));
+  let t=`Mini golf, ${day}: ${done?'final':'through '+maxN+' of '+S.holes+' holes'} (par ${parSum(0,S.holes)})\n`;
+  let rank=0,prevKey=null;
+  R.forEach((x,k)=>{const key=x.n?x.r+'/'+x.t:'none';if(key!==prevKey){rank=k+1;prevKey=key}
+    t+=x.n?`${rank}. ${x.p.name} ${x.t} (${relS(x.r)})${x.n<maxN?' thru '+x.n:''}\n`:`- ${x.p.name}: no score\n`});
+  if(full){
+    t+='\nHole by hole'+(L?` (holes 1\u2013${L} as one total)`:'')+':\n';
+    t+='Par: '+(L?parSum(0,L)+' | ':'')+S.pars.slice(L,S.holes).join(' ')+'\n';
+    for(const x of R){const a=S.scores[x.p.id];t+=x.p.name+': '+(L?(S.lump.t[x.p.id]??'-')+' | ':'')+a.slice(L,S.holes).map(v=>v==null?'-':v).join(' ')+'\n'}
+  }
+  return t.trim();
+}
+
+function setupHTML(){
+  const pl=S.players.map((p,i)=>`<li data-pid="${p.id}"><button class="grip" data-g="${p.id}" aria-label="Drag to move ${esc(p.name)}"><i></i></button><input type="text" id="pn-${p.id}" data-a="name" data-p="${p.id}" value="${esc(p.name)}" aria-label="Player ${i+1} name" autocomplete="off" autocapitalize="words" enterkeyhint="done"><button class="x" data-a="rm" data-p="${p.id}" aria-label="Remove ${esc(p.name)}">\u2715</button></li>`).join('');
+  const seg=[9,18].map(n=>`<button data-a="holes" data-h="${n}" class="${S.holes===n?'on':''}">${n} holes</button>`).join('')+`<button data-a="custom" class="${S.holes!==9&&S.holes!==18?'on':''}">Custom</button>`;
+  let pars='';for(let i=0;i<S.holes;i++)pars+=`<label>Hole ${i+1}<input type="number" inputmode="numeric" min="1" max="9" id="par-${i}" data-a="par" data-h="${i}" value="${S.pars[i]}"></label>`;
+  return `<section class="box"><h2>Players</h2>
+    <p>Drag the three lines to change the order.</p>
+    <ol class="pl">${pl||''}</ol>
+    <button class="btn" data-a="az" style="width:100%;margin-bottom:10px">Sort A to Z</button>
+    <form class="add" id="addf"><input type="text" id="newp" placeholder="Add a player" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="New player name"><button class="btn pri" type="submit">Add</button></form>
+  </section>
+  <section class="box"><h2>Holes</h2><div class="seg">${seg}</div>
+    <div class="row"><label for="hc">Number of holes</label><input type="number" inputmode="numeric" id="hc" min="1" max="36" value="${S.holes}"></div>
+  </section>
+  <section class="box"><h2>Par</h2>
+    <div class="row" style="margin-top:0"><span>Every hole</span><div class="step"><button data-a="dpm" aria-label="Lower par">\u2212</button><b>${S.defPar}</b><button data-a="dpp" aria-label="Raise par">+</button></div></div>
+    <details><summary>Set par hole by hole</summary><div class="pars">${pars}</div></details>
+  </section>
+  <section class="box"><h2>Holes already played</h2>
+    ${S.lump?`<p>Holes 1\u2013${S.lump.n} are entered as one total per player.</p>
+      <div class="row" style="margin-top:0"><label for="ln">Totals cover holes 1 to</label><input type="number" inputmode="numeric" id="ln" min="1" max="${S.holes}" value="${S.lump.n}"></div>
+      <div class="links"><button class="btn" data-a="lumpedit">Edit the totals</button><button class="btn" data-a="lumprm">Remove the totals</button></div>`
+    :`<p>Didn't keep score from the start? Enter one total per player for the holes you've played.</p>
+      <div class="row" style="margin-top:0"><label for="ln">Holes played</label><input type="number" inputmode="numeric" id="ln" min="1" max="${S.holes}" value="5"></div>
+      <div class="links"><button class="btn" data-a="lumpnew">Enter totals</button></div>`}
+  </section>
+  ${liveBoxHTML()}
+  <button class="btn pri go" data-a="start" ${S.players.length?'':'disabled'}>${S.started?'Back to the round':'Start round'}</button>
+  ${S.started?'<div class="links"><button class="btn" data-a="new">New round</button></div>':''}`;
+}
+
+function bar(){
+  const b=$('#bar');
+  if(S.view==='play'&&S.players.length){
+    const last=S.cur===S.holes-1;
+    b.innerHTML=`<div><button class="btn" data-a="prev" ${S.cur===0||inLump()?'disabled':''}>Previous</button><button class="btn" data-a="card">Scorecard</button><button class="btn pri" data-a="next">${last?'Finish':'Next'}</button></div>`;
+    b.hidden=false;
+  }else if(S.view==='final'){
+    b.innerHTML=`<div style="grid-template-columns:1fr"><button class="btn" data-a="card">Back to the scorecard</button></div>`;b.hidden=false;
+  }else if(S.view==='card'||S.view==='saved'){
+    b.innerHTML=`<div style="grid-template-columns:1fr"><button class="btn pri" data-a="play">Back to hole ${S.cur+1}</button></div>`;b.hidden=false;
+  }else{b.hidden=true;b.innerHTML=''}
+}
+
+let sayHole=-1;
+function render(){
+  if(WATCH&&!wLoaded){
+    $('#ht').innerHTML=`<small>Mini golf</small><h1>Watching live</h1>`;$('#stripwrap').innerHTML='';$('#livewrap').innerHTML='';$('#bar').hidden=true;
+    $('#app').innerHTML=`<div class="box"><h2>${wMsg?'Live round':'Connecting\u2026'}</h2><p>${esc(wMsg||'Getting the latest scores.')}</p></div>`;return;
+  }
+  fix();document.body.classList.toggle('playing',S.view==='play');if(sayHole!==S.cur){sayHole=S.cur;lastSay=''}header();strip();liveBar();
+  $('#app').innerHTML=S.view==='play'?playHTML():S.view==='card'?cardHTML():S.view==='saved'?savedHTML():S.view==='final'?finalHTML():setupHTML();
+  bar();save();
+  if(S.view==='final')setTimeout(()=>makeDayImage().catch(()=>{const n=$('#imgnote');if(n)n.textContent='Couldn\u2019t make the picture. Copy the results as text instead.'}),30);
+}
+
+let pend=null;
+function ask(q,yes,fn){$('#dq').textContent=q;$('#dyes').textContent=yes;pend=fn;$('#dlg').hidden=false;$('#dno').focus()}
+$('#dno').onclick=()=>{$('#dlg').hidden=true;pend=null};
+$('#dyes').onclick=()=>{$('#dlg').hidden=true;const f=pend;pend=null;f&&f()};
+$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg'){$('#dlg').hidden=true;pend=null}});
+
+function setScore(id,v){if(inLump()){if(v==null)delete S.lump.t[id];else S.lump.t[id]=v}else S.scores[id][S.cur]=v;render()}
+function goView(v){if(WATCH)wv=v;S.view=v;render();window.scrollTo(0,0)}
+
+document.addEventListener('click',e=>{
+  if(e.target.closest('#mic')&&dict){
+    const m=$('#mic');
+    if(m.dataset.on){dict.stop().catch(()=>{});return}
+    m.dataset.on='1';m.textContent='Stop';$('#say').value='';
+    dict.start().catch(err=>{m.textContent='Speak';delete m.dataset.on;$('#saynote').textContent=err&&err.message==='not_granted'?'The microphone wasn\u2019t allowed. Use the keyboard\u2019s microphone key instead.':'Couldn\u2019t start listening. Try again, or use the keyboard\u2019s microphone key.'});
+    return;
+  }
+  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
+  const a=b.dataset.a,id=b.dataset.p,h=+b.dataset.h;
+  if(WATCH){
+    if(!['go','card','play','prev','next','copy','copycomb','copycomb2','confetti','saveimg','shareimg','follow'].includes(a))return;
+    if(a==='follow'){follow=true;if(wLast)S.cur=wLast.cur|0;render();window.scrollTo(0,0);return}
+    if(a==='go'||a==='prev'||a==='next')follow=false;
+  }
+  const cur=id&&S.scores[id]?getV(id):null,par=curPar(),mx=inLump()?20*LN():20;
+  switch(a){
+    case 'inc':setScore(id,cur==null?par:Math.min(mx,cur+1));break;
+    case 'dec':setScore(id,cur==null||cur<=1?null:cur-1);break;
+    case 'tap':if(cur==null)setScore(id,par);break;
+    case 'az':S.players.sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'}));render();break;
+    case 'copy':{
+      const full=b.dataset.k==='full',sr=S.view==='saved'&&S.viewRound&&S.saved.find(r=>r.id===S.viewRound);
+      const txt=sr?withRound(sr,()=>shareText(full)):shareText(full),ta=$('#sharetxt'),note=$('#copynote');ta.value=txt;
+      const fallback=()=>{ta.focus();ta.select();ta.setSelectionRange(0,txt.length);note.textContent='The text below is selected. Tap Copy in the menu that pops up.'};
+      try{navigator.clipboard.writeText(txt).then(()=>{note.textContent='Copied. Paste it into your text or group chat.'},fallback)}catch(x){fallback()}
+      break}
+    case 'final':S.finAt=Date.now();goView('final');confetti();break;
+    case 'shareimg':if(dayImg&&navigator.share){navigator.share({files:[new File([dayImg],'mini-golf-'+new Date().toLocaleDateString('en-CA')+'.png',{type:'image/png'})],title:'Mini golf results'}).catch(()=>{})}break;
+    case 'livego':{const A='abcdefghijkmnpqrstuvwxyz23456789';S.live={rid:Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>A[x%32]).join('')};liveErr='';render();break}
+    case 'liveshare':navigator.share({title:'Mini golf live scores',text:'Follow our mini golf scores live:',url:liveURL()}).catch(()=>{});break;
+    case 'livecopy':{const u=liveURL(),n=$('#livenote');try{navigator.clipboard.writeText(u).then(()=>{n.textContent='Copied. Paste it into a text or group chat.'},()=>{n.textContent='Press and hold the link above to copy it.'})}catch(x){n.textContent='Press and hold the link above to copy it.'}break}
+    case 'livestop':ask('Stop live sharing? People with the link will stop seeing scores.','Stop sharing',async()=>{const rid=S.live&&S.live.rid;clearTimeout(liveT);S.live=null;liveErr='';render();if(rid){try{const f=await fbInit(true);await f.d.remove(f.d.ref(f.db,'rounds/'+rid))}catch(e){}}});break;
+    case 'confetti':confetti();break;
+    case 'saveimg':if(dlNS&&dayImg){const n=$('#daynote');dlNS.save({filename:'mini-golf-'+new Date().toLocaleDateString('en-CA')+'.png',data:dayImg}).then(()=>{n.textContent='Saved.'}).catch(()=>{n.textContent='The picture wasn\u2019t saved. Press and hold it instead.'})}break;
+    case 'copycomb2':{const txt=dayText(),note=$('#daynote');try{navigator.clipboard.writeText(txt).then(()=>{note.textContent='Copied. Paste it into your text or group chat.'},()=>{note.textContent=txt})}catch(x){note.textContent=txt}break}
+    case 'saveround':ask('Save this round on your phone and start a new one with the same players?','Save and start',()=>{
+      S.saved.push({id:uid(),at:Date.now(),holes:S.holes,pars:S.pars.slice(),players:S.players.map(p=>({...p})),lump:S.lump?JSON.parse(JSON.stringify(S.lump)):null,scores:JSON.parse(JSON.stringify(S.scores))});
+      S.scores={};S.lump=null;S.cur=0;S.started=true;S.autoQ=true;goView('play')});break;
+    case 'saved':S.viewRound=null;goView('saved');break;
+    case 'openround':S.viewRound=id;goView('saved');break;
+    case 'delround':ask('Delete this saved round? This can\u2019t be undone.','Delete',()=>{S.saved=S.saved.filter(r=>r.id!==id);S.viewRound=null;goView('saved')});break;
+    case 'copycomb':{const txt=combinedText(),note=$('#combnote'),ta=$('#sharetxt');
+      try{navigator.clipboard.writeText(txt).then(()=>{note.textContent='Copied. Paste it into your text or group chat.'},()=>{note.textContent=txt})}catch(x){note.textContent=txt}break}
+    case 'lumpnew':{const n=Math.max(1,Math.min(S.holes,parseInt($('#ln').value)||5));S.lump={n,t:{}};S.started=true;S.cur=0;goView('play');break}
+    case 'lumpedit':S.cur=0;goView('play');break;
+    case 'lumprm':ask('Remove the combined totals? Holes covered by them go back to blank.','Remove',()=>{S.lump=null;render()});break;
+    case 'parm':S.pars[S.cur]=Math.max(1,par-1);render();break;
+    case 'parp':S.pars[S.cur]=Math.min(9,par+1);render();break;
+    case 'prev':S.cur=S.cur-1<LN()?0:S.cur-1;render();window.scrollTo(0,0);break;
+    case 'next':if(inLump()&&LN()<S.holes){S.cur=LN();render();window.scrollTo(0,0)}else if(S.cur<S.holes-1){S.cur++;render();window.scrollTo(0,0)}else goView('card');break;
+    case 'go':S.cur=h;goView('play');break;
+    case 'card':goView('card');break;
+    case 'play':goView('play');break;
+    case 'setup':goView('setup');break;
+    case 'start':if(S.players.length){S.started=true;goView('play')}break;
+    case 'holes':S.holes=h;render();break;
+    case 'custom':$('#hc').focus();$('#hc').select();break;
+    case 'dpm':case 'dpp':{const n=Math.max(1,Math.min(9,S.defPar+(a==='dpp'?1:-1)));S.defPar=n;S.pars=S.pars.map(()=>n);render();break}
+    case 'rm':{
+      const p=S.players.find(x=>x.id===id);if(!p)break;
+      const doit=()=>{S.players=S.players.filter(x=>x.id!==id);delete S.scores[id];render()};
+      if(stats(p).n)ask(`Remove ${p.name} and their scores?`,'Remove',doit);else doit();
+      break}
+    case 'new':ask('Start a new round with the same players? All scores from this round will be cleared.','Clear scores',()=>{S.scores={};S.cur=0;S.started=false;goView('setup')});break;
+  }
+});
+document.addEventListener('input',e=>{
+  if(WATCH)return;const t=e.target;
+  if(t.dataset.a==='name'){const p=S.players.find(x=>x.id===t.dataset.p);if(p){p.name=t.value;save()}}
+});
+document.addEventListener('change',e=>{
+  if(WATCH)return;const t=e.target;
+  if(t.dataset.a==='name'){const p=S.players.find(x=>x.id===t.dataset.p);if(p){p.name=t.value.trim()||('Player '+(S.players.indexOf(p)+1));render()}}
+  else if(t.dataset.a==='par'){const i=+t.dataset.h;S.pars[i]=Math.max(1,Math.min(9,parseInt(t.value)||S.defPar));save();t.value=S.pars[i]}
+  else if(t.id==='ln'&&S.lump){S.lump.n=Math.max(1,Math.min(S.holes,parseInt(t.value)||S.lump.n));render()}
+  else if(t.id==='hc'){S.holes=Math.max(1,Math.min(36,parseInt(t.value)||S.holes));render()}
+});
+document.addEventListener('submit',e=>{
+  if(WATCH){e.preventDefault();return}
+  if(e.target.id==='sayf'){e.preventDefault();const i=$('#say');applySay(i.value);const n=$('#say');if(n)n.blur();return}
+  if(e.target.id!=='addf')return;e.preventDefault();
+  const i=$('#newp'),n=i.value.trim();if(!n){i.focus();return}
+  const p={id:uid(),name:n};let k=S.players.findIndex(x=>x.name.localeCompare(n,undefined,{sensitivity:'base'})>0);if(k<0)k=S.players.length;S.players.splice(k,0,p);render();$('#newp').focus();
+});
+
+let drag=null;
+function commitOrder(){
+  if(!drag)return;const order=[...drag.list.querySelectorAll('[data-pid]')].map(x=>x.dataset.pid);
+  drag.item.classList.remove('drag');drag=null;
+  S.players.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));render();
+}
+document.addEventListener('pointerdown',e=>{
+  if(WATCH)return;const g=e.target.closest('.grip');if(!g)return;const item=g.closest('[data-pid]');if(!item)return;
+  e.preventDefault();drag={item,list:item.parentElement,pid:e.pointerId};item.classList.add('drag');
+  try{g.setPointerCapture(e.pointerId)}catch(x){}
+});
+document.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.pid)return;e.preventDefault();
+  const y=e.clientY;if(y<70)window.scrollBy(0,-14);else if(y>innerHeight-120)window.scrollBy(0,14);
+  const sibs=[...drag.list.querySelectorAll('[data-pid]')].filter(x=>x!==drag.item);
+  let before=null;for(const s of sibs){const r=s.getBoundingClientRect();if(y<r.top+r.height/2){before=s;break}}
+  if(before){if(drag.item.nextElementSibling!==before)drag.list.insertBefore(drag.item,before)}
+  else if(sibs.length){const last=sibs[sibs.length-1];if(last.nextElementSibling!==drag.item)last.after(drag.item)}
+},{passive:false});
+document.addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.pid)commitOrder()});
+document.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.pid)commitOrder()});
+document.addEventListener('keydown',e=>{
+  if(WATCH)return;const g=e.target.closest&&e.target.closest('.grip');if(!g||!/^Arrow(Up|Down)$/.test(e.key))return;
+  e.preventDefault();const i=S.players.findIndex(p=>p.id===g.dataset.g),j=i+(e.key==='ArrowUp'?-1:1);
+  if(i<0||j<0||j>=S.players.length)return;[S.players[i],S.players[j]]=[S.players[j],S.players[i]];render();
+  document.querySelector(`.grip[data-g="${g.dataset.g}"]`)?.focus();
+});
+function start(d){
+  if(WATCH){S=fresh();S.players=[];S.view='play';render();watchConnect();return}
+  let s=null;try{s=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
+  if(!(s&&Array.isArray(s.players)))s=d&&Array.isArray(d.players)?d:null;
+  S=s||fresh();fix();
+  if(!S.azOnce){S.azOnce=true;S.players.sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'}))}
+  render();
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.use?.('downloads').then(d=>{if(d){dlNS=d;const s=$('#saveimg');if(s&&dayImg)s.hidden=false}}).catch(()=>{});
+function hookDict(d){
+  dict=d;let heard='';
+  d.onPartial(({text})=>{const i=$('#say');if(i)i.value=(heard+' '+text).trim()});
+  d.onFinal(({text})=>{heard=(heard+' '+text).trim();const i=$('#say');if(i)i.value=heard});
+  d.onState(({state})=>{if(state==='listening'){heard=''}else if(state==='idle'){const t=heard;heard='';if(t)applySay(t);else render()}});
+  if(S&&S.view==='play')render();
+}
+function webDict(){
+  const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return null;
+  let P=()=>{},F=()=>{},T=()=>{},r=null;
+  return {onPartial(f){P=f},onFinal(f){F=f},onState(f){T=f},
+    start(){return new Promise((res,rej)=>{
+      r=new R();r.lang=navigator.language||'en-US';r.interimResults=true;r.continuous=true;
+      r.onstart=()=>{T({state:'listening'});res()};
+      r.onresult=e=>{let fin='',part='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=t;else part+=t}if(fin)F({text:fin});if(part)P({text:part})};
+      r.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed')rej(new Error('not_granted'))};
+      r.onend=()=>{r=null;T({state:'idle'})};
+      try{r.start()}catch(x){rej(x)}})},
+    stop(){try{r&&r.stop()}catch(x){}return Promise.resolve()}};
+}
+if(!WATCH){
+  if(window.claude?.use)window.claude.use('dictation').then(d=>{if(d)hookDict(d)}).catch(()=>{});
+  else{const w=webDict();if(w)hookDict(w)}
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
