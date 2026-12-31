@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Golf">
-<meta name="claude:search" content="A phone-friendly golf scorecard for any number of players, for mini golf or a full round. Add players, pick 9, 18 or a custom number of holes, set par, then tap minus and plus on each player's card hole by hole. A scorecard grid ranks everyone with totals and score against par. Scores can be said out loud or typed as names and numbers. Gold, silver and bronze medals mark the leaders, and a that's-all-for-today finale shows a trophy, podium, confetti and a picture of the day's results. Results can be copied to share by text, and rounds can be saved to compare and add up two rounds. Players start in A to Z order and can be dragged into any order. Holes already played can be entered as one total per player. Also called a mini golf or putt-putt score tracker or golf scorecard app.">
+<meta name="claude:search" content="A phone-friendly golf scorecard for any number of players, for mini golf or a full round. Add players, pick 9, 18 or a custom number of holes, then tap minus and plus on each player's card hole by hole. A scorecard grid ranks everyone with totals and score against par. Scores can be said out loud or typed as names and numbers. Gold, silver and bronze medals mark the leaders, and a that's-all-for-today finale shows a trophy, podium, confetti and a picture of the day's results. Results can be copied to share by text, and rounds can be saved to compare and add up two rounds. Players start in A to Z order and can be dragged into any order. Also called a mini golf or putt-putt score tracker or golf scorecard app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -197,7 +197,7 @@ body.watch .val em{display:none}
 </head>
 <body>
 <header>
-  <div class="hd"><div class="t" id="ht"><small>Golf</small><h1>Scorekeeper</h1></div></div>
+  <div class="hd"><div class="t" id="ht"><small>Golf (mini or otherwise)</small><h1>Scorekeeper</h1></div></div>
   <svg viewBox="0 0 300 120" aria-hidden="true">
     <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f9a50"/><stop offset="1" stop-color="#1c7537"/></linearGradient></defs>
     <path d="M10 120 C40 70 120 58 190 62 C250 66 290 84 300 96 L300 120 Z" fill="#14592f"/>
@@ -372,7 +372,7 @@ function header(){
   }else if(S.view==='saved'){
     ht.innerHTML=`<small>Golf</small><h1>${S.viewRound?'Saved round':'Saved rounds'}</h1>`;
   }else{
-    ht.innerHTML=`<small>Golf</small><h1>${S.started?'Players and holes':'New round'}</h1>`;
+    ht.innerHTML=`<small>Golf (mini or otherwise)</small><h1>${S.started?'Players and holes':'New round'}</h1>`;
   }
 }
 
@@ -620,18 +620,7 @@ function setupHTML(){
   </section>
   <section class="box"><h2>Holes</h2><div class="seg">${seg}</div>
     <div class="row"><label for="hc">Number of holes</label><input type="number" inputmode="numeric" id="hc" min="1" max="36" value="${S.holes}"></div>
-  </section>
-  <section class="box"><h2>Par</h2>
-    <div class="row" style="margin-top:0"><span>Every hole</span><div class="step"><button data-a="dpm" aria-label="Lower par">\u2212</button><b>${S.defPar}</b><button data-a="dpp" aria-label="Raise par">+</button></div></div>
-    <details><summary>Set par hole by hole</summary><p class="note">You can also change par as you reach each tee box, with the \u2212 and + beside Par at the top of the hole.</p><div class="pars">${pars}</div></details>
-  </section>
-  <section class="box"><h2>Holes already played</h2>
-    ${S.lump?`<p>Holes 1\u2013${S.lump.n} are entered as one total per player.</p>
-      <div class="row" style="margin-top:0"><label for="ln">Totals cover holes 1 to</label><input type="number" inputmode="numeric" id="ln" min="1" max="${S.holes}" value="${S.lump.n}"></div>
-      <div class="links"><button class="btn" data-a="lumpedit">Edit the totals</button><button class="btn" data-a="lumprm">Remove the totals</button></div>`
-    :`<p>Didn't keep score from the start? Enter one total per player for the holes you've played.</p>
-      <div class="row" style="margin-top:0"><label for="ln">Holes played</label><input type="number" inputmode="numeric" id="ln" min="1" max="${S.holes}" value="5"></div>
-      <div class="links"><button class="btn" data-a="lumpnew">Enter totals</button></div>`}
+    <p class="note">Every hole starts at par 3. Change it on the tee box with \u2212 and + beside Par at the top of the hole.</p>
   </section>
   ${liveBoxHTML()}
   <button class="btn pri go" data-a="start" ${S.players.length?'':'disabled'}>${S.started?'Back to the round':'Start round'}</button>
@@ -736,7 +725,7 @@ document.addEventListener('click',e=>{
       const doit=()=>{S.players=S.players.filter(x=>x.id!==id);delete S.scores[id];render()};
       if(stats(p).n)ask(`Remove ${p.name} and their scores?`,'Remove',doit);else doit();
       break}
-    case 'new':ask('Start a new round with the same players? All scores from this round will be cleared.','Clear scores',()=>{S.scores={};S.cur=0;S.started=false;goView('setup')});break;
+    case 'new':ask('Start a new round with the same players? All scores from this round will be cleared.','Clear scores',()=>{S.scores={};S.lump=null;S.defPar=3;S.pars=S.pars.map(()=>3);S.cur=0;S.started=false;goView('setup')});break;
   }
 });
 document.addEventListener('input',e=>{
@@ -790,6 +779,7 @@ function start(d){
   let s=null;try{s=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
   if(!(s&&Array.isArray(s.players)))s=d&&Array.isArray(d.players)?d:null;
   S=s||fresh();fix();
+  if(!S.started){S.defPar=3;S.pars=S.pars.map(()=>3)}
   if(!S.azOnce){S.azOnce=true;S.players.sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'}))}
   render();
 }
