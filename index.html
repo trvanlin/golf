@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mini golf scorekeeper</title>
+<title>Golf scorekeeper</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0b3b22">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Mini golf">
-<meta name="claude:search" content="A phone-friendly mini golf scorecard for any number of players. Add players, pick 9, 18 or a custom number of holes, set par, then tap minus and plus on each player's card hole by hole. A scorecard grid ranks everyone with totals and score against par. Scores can be said out loud or typed as names and numbers. Gold, silver and bronze medals mark the leaders, and a that's-all-for-today finale shows a trophy, podium, confetti and a picture of the day's results. Results can be copied to share by text, and rounds can be saved to compare and add up two rounds. Players start in A to Z order and can be dragged into any order. Holes already played can be entered as one total per player. Also called a putt-putt score tracker or golf scorecard app.">
+<meta name="apple-mobile-web-app-title" content="Golf">
+<meta name="claude:search" content="A phone-friendly golf scorecard for any number of players, for mini golf or a full round. Add players, pick 9, 18 or a custom number of holes, set par, then tap minus and plus on each player's card hole by hole. A scorecard grid ranks everyone with totals and score against par. Scores can be said out loud or typed as names and numbers. Gold, silver and bronze medals mark the leaders, and a that's-all-for-today finale shows a trophy, podium, confetti and a picture of the day's results. Results can be copied to share by text, and rounds can be saved to compare and add up two rounds. Players start in A to Z order and can be dragged into any order. Holes already played can be entered as one total per player. Also called a mini golf or putt-putt score tracker or golf scorecard app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -197,7 +197,7 @@ body.watch .val em{display:none}
 </head>
 <body>
 <header>
-  <div class="hd"><div class="t" id="ht"><small>Mini golf</small><h1>Scorekeeper</h1></div></div>
+  <div class="hd"><div class="t" id="ht"><small>Golf</small><h1>Scorekeeper</h1></div></div>
   <svg viewBox="0 0 300 120" aria-hidden="true">
     <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f9a50"/><stop offset="1" stop-color="#1c7537"/></linearGradient></defs>
     <path d="M10 120 C40 70 120 58 190 62 C250 66 290 84 300 96 L300 120 Z" fill="#14592f"/>
@@ -230,12 +230,12 @@ if(WATCH)document.body.classList.add('watch');
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,9);
-const fresh=()=>({players:[],holes:18,defPar:2,pars:[],scores:{},cur:0,view:'setup',started:false});
+const fresh=()=>({players:[],holes:18,defPar:3,pars:[],scores:{},cur:0,view:'setup',started:false});
 let S=null;
 
 function fix(){
   S.holes=Math.max(1,Math.min(36,parseInt(S.holes)||18));
-  S.defPar=Math.max(1,Math.min(9,parseInt(S.defPar)||2));
+  S.defPar=Math.max(1,Math.min(9,parseInt(S.defPar)||3));
   if(!Array.isArray(S.pars))S.pars=[];
   while(S.pars.length<S.holes)S.pars.push(S.defPar);
   if(!S.scores||typeof S.scores!=='object')S.scores={};
@@ -360,19 +360,19 @@ const holeDone=i=>S.players.length>0&&S.players.every(p=>i<LN()?S.lump.t[p.id]!=
 function header(){
   const ht=$('#ht');
   if(S.view==='play'&&inLump()){
-    ht.innerHTML=`<small>Mini golf \u00b7 entered as one total</small><h1>Holes 1\u2013${LN()}</h1><div class="par"><b style="text-align:left">Par ${curPar()}</b></div>`;
+    ht.innerHTML=`<small>Golf \u00b7 entered as one total</small><h1>Holes 1\u2013${LN()}</h1><div class="par"><b style="text-align:left">Par ${curPar()}</b></div>`;
   }else if(S.view==='play'){
     const par=S.pars[S.cur];
-    ht.innerHTML=`<small>Mini golf \u00b7 ${S.holes}-hole round</small><h1>Hole ${S.cur+1} of ${S.holes}</h1>
+    ht.innerHTML=`<small>Golf \u00b7 ${S.holes}-hole round</small><h1>Hole ${S.cur+1} of ${S.holes}</h1>
     <div class="par"><button data-a="parm" aria-label="Lower par for this hole">\u2212</button><b>Par ${par}</b><button data-a="parp" aria-label="Raise par for this hole">+</button></div>`;
   }else if(S.view==='card'){
-    ht.innerHTML=`<small>Mini golf \u00b7 ${S.holes}-hole round</small><h1>Scorecard</h1>`;
+    ht.innerHTML=`<small>Golf \u00b7 ${S.holes}-hole round</small><h1>Scorecard</h1>`;
   }else if(S.view==='final'){
-    ht.innerHTML=`<small>Mini golf</small><h1>That\u2019s all for today</h1>`;
+    ht.innerHTML=`<small>Golf</small><h1>That\u2019s all for today</h1>`;
   }else if(S.view==='saved'){
-    ht.innerHTML=`<small>Mini golf</small><h1>${S.viewRound?'Saved round':'Saved rounds'}</h1>`;
+    ht.innerHTML=`<small>Golf</small><h1>${S.viewRound?'Saved round':'Saved rounds'}</h1>`;
   }else{
-    ht.innerHTML=`<small>Mini golf</small><h1>${S.started?'Players and holes':'New round'}</h1>`;
+    ht.innerHTML=`<small>Golf</small><h1>${S.started?'Players and holes':'New round'}</h1>`;
   }
 }
 
@@ -483,7 +483,7 @@ function combinedHTML(){
 }
 function combinedText(){
   const c=combined();if(!c)return '';
-  let t=`Mini golf, ${new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}: ${c.rounds.length} rounds combined\n`;
+  let t=`Golf, ${new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}: ${c.rounds.length} rounds combined\n`;
   c.rows.forEach((x,i)=>{t+=`${i+1}. ${x.n} ${x.t} (${relS(x.r)})${x.k<c.rounds.length?' ('+x.k+' of '+c.rounds.length+' rounds)':''}: ${x.per.map(v=>v?v.t:'-').join(' + ')}\n`});
   return t.trim();
 }
@@ -514,7 +514,7 @@ function finalHTML(){
 }
 function dayText(){
   const d=dayData(),rows=d.rows,rk=dayRanks(rows);
-  let t=`Mini golf, ${new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}: that's all for today!\n`;
+  let t=`Golf, ${new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}: that's all for today!\n`;
   rows.forEach((x,i)=>{t+=`${rk[i]<=3?['','Gold','Silver','Bronze'][rk[i]]+': ':rk[i]+'. '}${x.n} ${x.t} (${relS(x.r)})${d.rounds.length>1?' = '+x.per.map(v=>v?v.t:'-').join(' + '):''}\n`});
   return t.trim();
 }
@@ -531,7 +531,7 @@ async function makeDayImage(){
   for(let i=0;i<140;i++){g.save();g.translate(rnd()*W,rnd()*(top-60));g.rotate(rnd()*6.28);g.fillStyle=cols[i%cols.length];g.fillRect(-9,-4,18,8);g.restore()}
   g.textAlign='center';g.fillStyle='#fff';g.font='800 72px Rubik, sans-serif';g.fillText('That\u2019s all for today!',W/2,110);
   g.font='500 34px Rubik, sans-serif';g.fillStyle='#cfe8d6';
-  g.fillText(`Mini golf \u00b7 ${new Date().toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})} \u00b7 ${nr} round${nr>1?'s':''}`,W/2,162);
+  g.fillText(`Golf \u00b7 ${new Date().toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})} \u00b7 ${nr} round${nr>1?'s':''}`,W/2,162);
   const tx=W/2,ty=200;const gr=g.createLinearGradient(tx-110,0,tx+110,0);gr.addColorStop(0,'#b8860b');gr.addColorStop(.45,'#ffe680');gr.addColorStop(1,'#c99700');
   g.strokeStyle=gr;g.lineWidth=18;g.lineCap='round';
   g.beginPath();g.moveTo(tx-80,ty+30);g.bezierCurveTo(tx-160,ty+30,tx-160,ty+150,tx-50,ty+160);g.stroke();
@@ -596,7 +596,7 @@ function shareText(full){
   const day=d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
   const done=R.length&&R.every(x=>x.n>=S.holes);
   const maxN=Math.max(0,...R.map(x=>x.n));
-  let t=`Mini golf, ${day}: ${done?'final':'through '+maxN+' of '+S.holes+' holes'} (par ${parSum(0,S.holes)})\n`;
+  let t=`Golf, ${day}: ${done?'final':'through '+maxN+' of '+S.holes+' holes'} (par ${parSum(0,S.holes)})\n`;
   let rank=0,prevKey=null;
   R.forEach((x,k)=>{const key=x.n?x.r+'/'+x.t:'none';if(key!==prevKey){rank=k+1;prevKey=key}
     t+=x.n?`${rank}. ${x.p.name} ${x.t} (${relS(x.r)})${x.n<maxN?' thru '+x.n:''}\n`:`- ${x.p.name}: no score\n`});
@@ -623,7 +623,7 @@ function setupHTML(){
   </section>
   <section class="box"><h2>Par</h2>
     <div class="row" style="margin-top:0"><span>Every hole</span><div class="step"><button data-a="dpm" aria-label="Lower par">\u2212</button><b>${S.defPar}</b><button data-a="dpp" aria-label="Raise par">+</button></div></div>
-    <details><summary>Set par hole by hole</summary><div class="pars">${pars}</div></details>
+    <details><summary>Set par hole by hole</summary><p class="note">You can also change par as you reach each tee box, with the \u2212 and + beside Par at the top of the hole.</p><div class="pars">${pars}</div></details>
   </section>
   <section class="box"><h2>Holes already played</h2>
     ${S.lump?`<p>Holes 1\u2013${S.lump.n} are entered as one total per player.</p>
@@ -654,7 +654,7 @@ function bar(){
 let sayHole=-1;
 function render(){
   if(WATCH&&!wLoaded){
-    $('#ht').innerHTML=`<small>Mini golf</small><h1>Watching live</h1>`;$('#stripwrap').innerHTML='';$('#livewrap').innerHTML='';$('#bar').hidden=true;
+    $('#ht').innerHTML=`<small>Golf</small><h1>Watching live</h1>`;$('#stripwrap').innerHTML='';$('#livewrap').innerHTML='';$('#bar').hidden=true;
     $('#app').innerHTML=`<div class="box"><h2>${wMsg?'Live round':'Connecting\u2026'}</h2><p>${esc(wMsg||'Getting the latest scores.')}</p></div>`;return;
   }
   fix();document.body.classList.toggle('playing',S.view==='play');if(sayHole!==S.cur){sayHole=S.cur;lastSay=''}header();strip();liveBar();
@@ -700,13 +700,13 @@ document.addEventListener('click',e=>{
       try{navigator.clipboard.writeText(txt).then(()=>{note.textContent='Copied. Paste it into your text or group chat.'},fallback)}catch(x){fallback()}
       break}
     case 'final':S.finAt=Date.now();goView('final');confetti();break;
-    case 'shareimg':if(dayImg&&navigator.share){navigator.share({files:[new File([dayImg],'mini-golf-'+new Date().toLocaleDateString('en-CA')+'.png',{type:'image/png'})],title:'Mini golf results'}).catch(()=>{})}break;
+    case 'shareimg':if(dayImg&&navigator.share){navigator.share({files:[new File([dayImg],'golf-'+new Date().toLocaleDateString('en-CA')+'.png',{type:'image/png'})],title:'Golf results'}).catch(()=>{})}break;
     case 'livego':{const A='abcdefghijkmnpqrstuvwxyz23456789';S.live={rid:Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>A[x%32]).join('')};liveErr='';render();break}
-    case 'liveshare':navigator.share({title:'Mini golf live scores',text:'Follow our mini golf scores live:',url:liveURL()}).catch(()=>{});break;
+    case 'liveshare':navigator.share({title:'Golf live scores',text:'Follow our golf scores live:',url:liveURL()}).catch(()=>{});break;
     case 'livecopy':{const u=liveURL(),n=$('#livenote');try{navigator.clipboard.writeText(u).then(()=>{n.textContent='Copied. Paste it into a text or group chat.'},()=>{n.textContent='Press and hold the link above to copy it.'})}catch(x){n.textContent='Press and hold the link above to copy it.'}break}
     case 'livestop':ask('Stop live sharing? People with the link will stop seeing scores.','Stop sharing',async()=>{const rid=S.live&&S.live.rid;clearTimeout(liveT);S.live=null;liveErr='';render();if(rid){try{const f=await fbInit(true);await f.d.remove(f.d.ref(f.db,'rounds/'+rid))}catch(e){}}});break;
     case 'confetti':confetti();break;
-    case 'saveimg':if(dlNS&&dayImg){const n=$('#daynote');dlNS.save({filename:'mini-golf-'+new Date().toLocaleDateString('en-CA')+'.png',data:dayImg}).then(()=>{n.textContent='Saved.'}).catch(()=>{n.textContent='The picture wasn\u2019t saved. Press and hold it instead.'})}break;
+    case 'saveimg':if(dlNS&&dayImg){const n=$('#daynote');dlNS.save({filename:'golf-'+new Date().toLocaleDateString('en-CA')+'.png',data:dayImg}).then(()=>{n.textContent='Saved.'}).catch(()=>{n.textContent='The picture wasn\u2019t saved. Press and hold it instead.'})}break;
     case 'copycomb2':{const txt=dayText(),note=$('#daynote');try{navigator.clipboard.writeText(txt).then(()=>{note.textContent='Copied. Paste it into your text or group chat.'},()=>{note.textContent=txt})}catch(x){note.textContent=txt}break}
     case 'saveround':ask('Save this round on your phone and start a new one with the same players?','Save and start',()=>{
       S.saved.push({id:uid(),at:Date.now(),holes:S.holes,pars:S.pars.slice(),players:S.players.map(p=>({...p})),lump:S.lump?JSON.parse(JSON.stringify(S.lump)):null,scores:JSON.parse(JSON.stringify(S.scores))});
