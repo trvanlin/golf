@@ -262,9 +262,13 @@ function liveSnap(){const today=new Date().toDateString();
 function liveMsg(t){liveErr=t;const m=$('#livemsg');if(m)m.textContent=t||'Live: anyone with your link sees each score'}
 function livePush(){
   if(WATCH||!LIVE_OK||!S||!S.live)return;clearTimeout(liveT);const rid=S.live.rid;
-  liveT=setTimeout(async()=>{try{const f=await fbInit(true);await f.d.set(f.d.ref(f.db,'rounds/'+rid),{owner:f.uid,t:Date.now(),s:JSON.stringify(liveSnap())});if(liveErr)liveMsg('')}
+  liveT=setTimeout(async()=>{try{const f=await fbInit(true);await f.d.set(f.d.ref(f.db,'rounds/'+rid),{owner:f.uid,t:Date.now(),s:JSON.stringify(liveSnap())});if(S.live&&S.live.rid===rid)S.live.last=Date.now();if(liveErr)liveMsg('')}
     catch(e){liveMsg('The live link didn\u2019t update. It tries again with the next score.')}},250);
 }
+const END_MS=3600000,STALE_MS=43200000;
+async function liveClose(){const rid=S&&S.live&&S.live.rid;if(!rid)return;clearTimeout(liveT);S.live=null;liveErr='';save();render();try{const f=await fbInit(true);await f.d.remove(f.d.ref(f.db,'rounds/'+rid))}catch(e){}}
+function liveCheck(){if(WATCH||!S||!S.live)return;const n=Date.now(),L=S.live;if((L.endAt&&n-L.endAt>END_MS)||(L.last&&n-L.last>STALE_MS))liveClose()}
+function endRound(){S.finAt=Date.now();if(S.live)S.live.endAt=S.finAt;goView('final');confetti()}
 function liveBoxHTML(){
   if(WATCH||!LIVE_OK)return '';
   if(!S.live)return `<section class="box"><h2>Let others watch live</h2><p>Anyone with the link can follow the scores on their phone as you enter them. No app or account needed.</p><button class="btn pri go" data-a="livego">Start live sharing</button></section>`;
@@ -272,7 +276,12 @@ function liveBoxHTML(){
   <div class="links">${navigator.share?'<button class="btn pri" data-a="liveshare">Share the link</button>':''}<button class="btn ${navigator.share?'':'pri'}" data-a="livecopy">Copy the link</button><button class="btn" data-a="livestop">Stop live sharing</button></div><p class="saynote" id="livenote"></p></section>`;
 }
 let wv='play',follow=true,lastFin=-1,wT=0,wLoaded=false,wMsg='',wLast=null;
+let wVal=null;
+const wEnded=v=>{if(!v||!v.s)return false;let d;try{d=JSON.parse(v.s)}catch(e){return false}const n=Date.now();return (d.scene==='final'&&d.fin&&n-d.fin>END_MS)||(v.t&&n-v.t>STALE_MS)};
+if(WATCH)setInterval(()=>{if(wVal&&wLoaded&&wEnded(wVal))watchApply(wVal)},60000);
 function watchApply(val){
+  wVal=val;
+  if(wEnded(val)){wLoaded=false;wMsg='This round has ended. Thanks for watching!';render();return}
   if(!val||!val.s){wLoaded=false;wMsg=wLast?'The scorer stopped sharing this round.':'This live round isn\u2019t on right now. Ask the scorer for a fresh link.';render();return}
   let d;try{d=JSON.parse(val.s)}catch(e){return}
   const keep=S&&wLoaded&&!follow?S.cur:null;wLast=d;wT=val.t||Date.now();
@@ -647,7 +656,7 @@ function render(){
     $('#app').innerHTML=`<div class="box"><h2>${wMsg?'Live round':'Connecting\u2026'}</h2><p>${esc(wMsg||'Getting the latest scores.')}</p></div>`;return;
   }
   fix();document.body.classList.toggle('playing',S.view==='play');if(sayHole!==S.cur){sayHole=S.cur;lastSay=''}header();strip();liveBar();
-  $('#app').innerHTML=S.view==='play'?playHTML():S.view==='card'?cardHTML():S.view==='saved'?savedHTML():S.view==='final'?finalHTML():setupHTML();
+  $('#app').innerHTML=S.view==='play'?playHTML()+(!WATCH&&S.players.length?'<div class="links"><button class="btn" data-a="endnow">End round now</button></div>':''):S.view==='card'?cardHTML():S.view==='saved'?savedHTML():S.view==='final'?finalHTML():setupHTML();
   bar();save();
   if(S.view==='final')setTimeout(()=>makeDayImage().catch(()=>{const n=$('#imgnote');if(n)n.textContent='Couldn\u2019t make the picture. Copy the results as text instead.'}),30);
 }
@@ -688,7 +697,8 @@ document.addEventListener('click',e=>{
       const fallback=()=>{ta.focus();ta.select();ta.setSelectionRange(0,txt.length);note.textContent='The text below is selected. Tap Copy in the menu that pops up.'};
       try{navigator.clipboard.writeText(txt).then(()=>{note.textContent='Copied. Paste it into your text or group chat.'},fallback)}catch(x){fallback()}
       break}
-    case 'final':S.finAt=Date.now();goView('final');confetti();break;
+    case 'final':endRound();break;
+    case 'endnow':ask(S.live?'End the round now? Everyone sees the final results, and the live link closes in an hour.':'End the round now and show the final results?','End round',endRound);break;
     case 'shareimg':if(dayImg&&navigator.share){navigator.share({files:[new File([dayImg],'golf-'+new Date().toLocaleDateString('en-CA')+'.png',{type:'image/png'})],title:'Golf results'}).catch(()=>{})}break;
     case 'livego':{const A='abcdefghijkmnpqrstuvwxyz23456789';S.live={rid:Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>A[x%32]).join('')};liveErr='';render();break}
     case 'liveshare':navigator.share({title:'Golf live scores',text:'Follow our golf scores live:',url:liveURL()}).catch(()=>{});break;
@@ -712,9 +722,9 @@ document.addEventListener('click',e=>{
     case 'parp':S.pars[S.cur]=Math.min(9,par+1);render();break;
     case 'prev':S.cur=S.cur-1<LN()?0:S.cur-1;render();window.scrollTo(0,0);break;
     case 'next':if(inLump()&&LN()<S.holes){S.cur=LN();render();window.scrollTo(0,0)}else if(S.cur<S.holes-1){S.cur++;render();window.scrollTo(0,0)}else goView('card');break;
-    case 'go':S.cur=h;goView('play');break;
+    case 'go':S.cur=h;if(S.live)delete S.live.endAt;goView('play');break;
     case 'card':goView('card');break;
-    case 'play':goView('play');break;
+    case 'play':if(S.live)delete S.live.endAt;goView('play');break;
     case 'setup':goView('setup');break;
     case 'start':if(S.players.length){S.started=true;goView('play')}break;
     case 'holes':S.holes=h;render();break;
@@ -780,6 +790,7 @@ function start(d){
   if(!(s&&Array.isArray(s.players)))s=d&&Array.isArray(d.players)?d:null;
   S=s||fresh();fix();
   if(!S.started){S.defPar=3;S.pars=S.pars.map(()=>3)}
+  liveCheck();setInterval(liveCheck,60000);
   if(!S.azOnce){S.azOnce=true;S.players.sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'}))}
   render();
 }
