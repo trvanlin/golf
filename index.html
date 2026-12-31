@@ -265,7 +265,7 @@ function livePush(){
   liveT=setTimeout(async()=>{try{const f=await fbInit(true);await f.d.set(f.d.ref(f.db,'rounds/'+rid),{owner:f.uid,t:Date.now(),s:JSON.stringify(liveSnap())});if(S.live&&S.live.rid===rid)S.live.last=Date.now();if(liveErr)liveMsg('')}
     catch(e){liveMsg('The live link didn\u2019t update. It tries again with the next score.')}},250);
 }
-const END_MS=3600000,STALE_MS=43200000;
+const END_MS=43200000,STALE_MS=43200000;
 async function liveClose(){const rid=S&&S.live&&S.live.rid;if(!rid)return;clearTimeout(liveT);S.live=null;liveErr='';save();render();try{const f=await fbInit(true);await f.d.remove(f.d.ref(f.db,'rounds/'+rid))}catch(e){}}
 function liveCheck(){if(WATCH||!S||!S.live)return;const n=Date.now(),L=S.live;if((L.endAt&&n-L.endAt>END_MS)||(L.last&&n-L.last>STALE_MS))liveClose()}
 function endRound(){S.finAt=Date.now();if(S.live)S.live.endAt=S.finAt;goView('final');confetti()}
@@ -698,7 +698,7 @@ document.addEventListener('click',e=>{
       try{navigator.clipboard.writeText(txt).then(()=>{note.textContent='Copied. Paste it into your text or group chat.'},fallback)}catch(x){fallback()}
       break}
     case 'final':endRound();break;
-    case 'endnow':ask(S.live?'End the round now? Everyone sees the final results, and the live link closes in an hour.':'End the round now and show the final results?','End round',endRound);break;
+    case 'endnow':ask(S.live?'End the round now? Everyone sees the final results, and the live link closes in 12 hours.':'End the round now and show the final results?','End round',endRound);break;
     case 'shareimg':if(dayImg&&navigator.share){navigator.share({files:[new File([dayImg],'golf-'+new Date().toLocaleDateString('en-CA')+'.png',{type:'image/png'})],title:'Golf results'}).catch(()=>{})}break;
     case 'livego':{const A='abcdefghijkmnpqrstuvwxyz23456789';S.live={rid:Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>A[x%32]).join('')};liveErr='';render();break}
     case 'liveshare':navigator.share({title:'Golf live scores',text:'Follow our golf scores live:',url:liveURL()}).catch(()=>{});break;
